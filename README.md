@@ -50,6 +50,8 @@ The login page shows **API connected** when the frontend can reach `GET /api/hea
 - The JWT lives in memory, so a page reload signs the user out (V1 requirement).
 - Hidden buttons are only a convenience: every permission is enforced by the backend.
 
+Latest full build and test run: [docs/test-results.md](docs/test-results.md).
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`. It runs `npm ci`, `npm run lint`, `npm run build` (type-check plus production build) and `npm test` on Node 22.
 
