@@ -1,7 +1,9 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import { App } from '../App'
 import { apiRequest } from '../api/client'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
@@ -75,5 +77,111 @@ describe('token timing (regression)', () => {
     await apiRequest('/api/projects')
 
     expect(authHeaderOf(fetchMock, '/api/projects')).toBeNull()
+  })
+})
+
+describe('AuthProvider state', () => {
+  it('starts signed out and updates isAuthenticated on signIn/signOut', () => {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    expect(result.current).toMatchObject({ token: null, isAuthenticated: false })
+
+    act(() => result.current.signIn('jwt-token'))
+    expect(result.current).toMatchObject({ token: 'jwt-token', isAuthenticated: true })
+
+    act(() => result.current.signOut())
+    expect(result.current).toMatchObject({ token: null, isAuthenticated: false })
+  })
+
+  it('keeps signIn/signOut stable across renders', () => {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { signIn, signOut } = result.current
+
+    act(() => result.current.signIn('jwt-token'))
+
+    expect(result.current.signIn).toBe(signIn)
+    expect(result.current.signOut).toBe(signOut)
+  })
+
+  it('never persists the token to browser storage', () => {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+
+    act(() => result.current.signIn('jwt-token'))
+
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+    expect(document.cookie).not.toContain('jwt-token')
+  })
+
+  it('starts signed out again after a remount (like a page reload) and clears the token on unmount', async () => {
+    const fetchMock = stubFetch()
+    const first = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    act(() => first.result.current.signIn('jwt-token'))
+    first.unmount()
+
+    const second = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    await apiRequest('/api/projects')
+
+    expect(second.result.current.isAuthenticated).toBe(false)
+    expect(authHeaderOf(fetchMock, '/api/projects')).toBeNull()
+  })
+
+  it('useAuth throws a clear error outside AuthProvider', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(() => renderHook(() => useAuth())).toThrow('useAuth must be used inside <AuthProvider>')
+  })
+})
+
+describe('protected routes', () => {
+  /** Stand-in for the Phase 2 login page: signs in, then returns to the page the user asked for. */
+  function TestLogin() {
+    const { signIn } = useAuth()
+    const navigate = useNavigate()
+    const location = useLocation()
+    const from = (location.state as { from?: string } | null)?.from ?? '/projects'
+    return (
+      <button
+        onClick={() => {
+          signIn('jwt-token')
+          navigate(from, { replace: true })
+        }}
+      >
+        test sign in
+      </button>
+    )
+  }
+
+  function renderAppAt(route: string) {
+    stubFetch()
+    return render(
+      <MemoryRouter initialEntries={[route]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<TestLogin />} />
+            <Route path="/*" element={<App />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+  }
+
+  it('redirects to login, remembers the requested page and opens it after sign-in', async () => {
+    renderAppAt('/projects/42')
+    expect(screen.queryByRole('heading', { name: 'Project' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'test sign in' }))
+
+    expect(screen.getByRole('heading', { name: 'Project' })).toBeInTheDocument()
+  })
+
+  it('logging out from the profile page returns to login and blocks protected pages again', async () => {
+    renderAppAt('/profile')
+    await userEvent.click(screen.getByRole('button', { name: 'test sign in' }))
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+    expect(screen.queryByRole('heading', { name: 'Profile' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'test sign in' })).toBeInTheDocument()
   })
 })
