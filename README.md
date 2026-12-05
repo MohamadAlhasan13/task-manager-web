@@ -29,7 +29,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library
 ## Running locally
 1. Start the backend (see `task-manager-api`).
 2. Install dependencies: `npm install`
-3. Optional: copy `.env.example` to `.env.local` and set `VITE_API_URL` if the API isn't on `http://localhost:8080`.
+3. Optional: copy `.env.example` to `.env.local` and set `VITE_API_URL` if the API isn't on `http://localhost:8080`. Every `.env*` file except `.env.example` is git-ignored, so never commit real values. Note that `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets.
 4. Start the dev server: `npm run dev`, then open http://localhost:5173
 
 The login page shows **API connected** when the frontend can reach `GET /api/health`.
