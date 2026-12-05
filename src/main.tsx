@@ -5,7 +5,12 @@ import { App } from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import './index.css'
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')
+if (!rootElement) {
+  throw new Error('index.html must contain <div id="root">')
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>

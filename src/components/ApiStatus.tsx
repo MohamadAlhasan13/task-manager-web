@@ -11,8 +11,12 @@ export function ApiStatus() {
     let cancelled = false
     api
       .health()
-      .then((res) => !cancelled && setStatus(res.status === 'UP' ? 'up' : 'down'))
-      .catch(() => !cancelled && setStatus('down'))
+      .then((res) => {
+        if (!cancelled) setStatus(res.status === 'UP' ? 'up' : 'down')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('down')
+      })
     return () => {
       cancelled = true
     }
