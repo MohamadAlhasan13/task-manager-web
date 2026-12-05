@@ -11,7 +11,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library
 | Folder | Purpose |
 |---|---|
 | `api/` | `client.ts`: typed `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `types.ts`: response types |
-| `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook |
+| `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook. `signIn`/`signOut` update `api/tokenStore` synchronously, so the very next request already has (or no longer has) the token |
 | `components/` | Reusable pieces: `ProtectedRoute`, `AppLayout`, `ApiStatus`, `PagePlaceholder` |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
 | `test/` | Test setup and `renderWithProviders` helper |

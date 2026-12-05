@@ -1,3 +1,4 @@
+import { tokenStore } from './tokenStore'
 import type { ApiErrorBody, HealthResponse } from './types'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')
@@ -15,14 +16,6 @@ export class ApiError extends Error {
   }
 }
 
-type TokenProvider = () => string | null
-let getToken: TokenProvider = () => null
-
-/** The auth layer registers how to read the current in-memory token. */
-export function setTokenProvider(provider: TokenProvider) {
-  getToken = provider
-}
-
 /** Typed fetch wrapper: adds JSON headers and the bearer token, and turns errors into ApiError. */
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
@@ -30,7 +23,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (init.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const token = getToken()
+  const token = tokenStore.get()
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
