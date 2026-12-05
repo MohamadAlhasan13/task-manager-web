@@ -1,5 +1,7 @@
 # Task Manager Web
 
+[![CI](https://github.com/MohamadAlhasan13/task-manager-web/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/MohamadAlhasan13/task-manager-web/actions/workflows/ci.yml)
+
 React frontend for the Task Management System training project.
 
 **Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders, and login/registration are wired to the API in Phase 2.
@@ -47,3 +49,10 @@ The login page shows **API connected** when the frontend can reach `GET /api/hea
 - The browser only talks to the Spring Boot API. Never put database credentials or Supabase keys here.
 - The JWT lives in memory, so a page reload signs the user out (V1 requirement).
 - Hidden buttons are only a convenience: every permission is enforced by the backend.
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`. It runs `npm ci`, `npm run lint`, `npm run build` (type-check plus production build) and `npm test` on Node 22.
+
+## Git workflow
+- `main` holds released phases. Never push or merge into it directly; the team lead merges `develop` → `main` after approval.
+- `develop` is the integration branch. Every feature or fix gets its own branch from `develop` (`feature/...`, `fix/...`, `test/...`, `ci/...`), and a PR back into `develop` after review and a green CI run.
