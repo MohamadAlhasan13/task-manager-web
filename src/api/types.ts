@@ -5,10 +5,11 @@ export interface ApiErrorBody {
   error: string
   message: string
   path: string
-  fieldErrors: Record<string, string> | null
+  /** Only sent for 400 validation errors (field name -> message). */
+  fieldErrors?: Record<string, string>
 }
 
 export interface HealthResponse {
-  status: 'UP' | string
+  status: string
   timestamp: string
 }
