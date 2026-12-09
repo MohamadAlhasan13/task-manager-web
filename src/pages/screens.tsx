@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth'
 import { AuthLayout } from '../components/AuthLayout'
-import { Button, Card, EmptyState, PageHeader } from '../components/ui'
+import { EmptyState, PageHeader } from '../components/ui'
 
 /** Stand-in for a screen that a later Phase 3 branch builds. */
 function ScreenPlaceholder({ title, description }: { title: string; description: string }) {
@@ -43,21 +42,6 @@ export function DashboardPage() {
       title="Dashboard"
       description="Task counts by status, overdue tasks and tasks assigned to you."
     />
-  )
-}
-
-export function ProfilePage() {
-  const { signOut } = useAuth()
-  return (
-    <>
-      <PageHeader title="Profile" />
-      <Card title="Your account">
-        <p className="muted">Current user information (GET /api/users/me) arrives in the auth screens step.</p>
-        <Button variant="secondary" onClick={() => signOut()}>
-          Log out
-        </Button>
-      </Card>
-    </>
   )
 }
 

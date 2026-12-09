@@ -31,17 +31,6 @@ describe('App routing', () => {
     expect(await screen.findByText('API unreachable')).toBeInTheDocument()
   })
 
-  it('has labelled login inputs and gives feedback on submit', async () => {
-    mockHealth(true)
-    renderWithProviders(<App />, '/login')
-
-    await userEvent.type(screen.getByLabelText('Email'), 'a@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'secret')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent('auth screens step')
-  })
-
   it('navigates from login to registration', async () => {
     mockHealth(true)
     renderWithProviders(<App />, '/login')

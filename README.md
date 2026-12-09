@@ -4,7 +4,7 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), and the typed API contract with a mock API. The screens come next, branch by branch.
+**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, and the Login, Register and Profile screens. The project and task screens come next, branch by branch.
 
 | Phase | Status |
 |---|---|
@@ -27,6 +27,8 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data lo
 | `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus`, `ApiErrorBanner` |
 | `styles/` | `tokens.css` (colours, spacing, type, radii, shadows) and `global.css` (base element styles) |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
+| `forms/` | `validation.ts`: client-side rules that mirror the backend's limits, plain-word versions of the backend's field messages, and focus on the first invalid field |
+| `utils/` | `format.ts`: date formatting (due dates read in UTC, so they never shift a day) |
 | `test/` | Test setup and `renderWithProviders` helper |
 
 ## Design system

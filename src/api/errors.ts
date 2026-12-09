@@ -61,13 +61,10 @@ export function describeError(error: unknown): ErrorInfo {
         fieldErrors,
       }
     case error.status === 401:
-      return {
-        kind: 'unauthorized',
-        title: 'Signed out',
-        // Login sends a 401 with "Invalid email or password"; everything else means the session ended.
-        message: serverMessage === 'Invalid email or password' ? serverMessage : 'Your session has ended. Please sign in again.',
-        fieldErrors,
-      }
+      // Login answers 401 "Invalid email or password"; any other 401 means the session ended.
+      return serverMessage === 'Invalid email or password'
+        ? { kind: 'unauthorized', title: 'Sign-in failed', message: serverMessage, fieldErrors }
+        : { kind: 'unauthorized', title: 'Signed out', message: 'Your session has ended. Please sign in again.', fieldErrors }
     case error.status === 403:
       return { kind: 'forbidden', title: 'Not allowed', message: serverMessage ?? 'You can’t do this.', fieldErrors }
     case error.status === 404:

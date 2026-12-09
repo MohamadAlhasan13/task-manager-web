@@ -3,11 +3,11 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoginPage } from './pages/LoginPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import {
   DashboardPage,
   NotFoundPage,
-  ProfilePage,
   ProjectDetailPage,
   ProjectsPage,
   TaskDetailPage,
