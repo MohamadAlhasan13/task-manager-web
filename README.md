@@ -4,7 +4,14 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders, and login/registration are wired to the API in Phase 2.
+**Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders.
+
+| Phase | Status |
+|---|---|
+| 1. Planning (design documents, starter projects) | ✅ Approved |
+| 2. Backend ([task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api)) | ✅ Approved |
+| 3. Frontend: the screens, built against the backend API contract | Next |
+| 4. Integration: connect the screens to the API, end-to-end tests | Planned |
 
 ## Stack
 React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library, oxlint.
@@ -57,4 +64,5 @@ Latest full build and test run: [docs/test-results.md](docs/test-results.md).
 
 ## Git workflow
 - `main` holds released phases. Never push or merge into it directly; the team lead merges `develop` → `main` after approval.
+- Branch protection (enabled 2026-12-09, team lead review): `main` and `develop` accept changes only through pull requests with green CI. `main` also needs one approving review. Force-pushes and branch deletion are blocked, and the rules apply to admins too.
 - `develop` is the integration branch. Every feature or fix gets its own branch from `develop` (`feature/...`, `fix/...`, `test/...`, `ci/...`), and a PR back into `develop` after review and a green CI run.
