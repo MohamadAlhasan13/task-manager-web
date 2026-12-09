@@ -8,7 +8,7 @@ export interface DialogProps {
   onClose: () => void
   title: string
   children: ReactNode
-  /** Buttons row, for example Cancel + Save. */
+  /** Buttons row, for example Cancel + Save. Use <DialogFooter> instead when the buttons belong inside a form in the body. */
   footer?: ReactNode
   /** Element to focus when the dialog opens; defaults to the first focusable element in the content. */
   initialFocusRef?: RefObject<HTMLElement | null>
@@ -129,4 +129,12 @@ export function Dialog({
     </div>,
     document.body,
   )
+}
+
+/**
+ * The dialog's button row, for content that renders its own buttons (for example a form whose
+ * content changes while the dialog stays open). Looks the same as the `footer` prop.
+ */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  return <div className={`${styles.footer} ${styles.inBody}`}>{children}</div>
 }

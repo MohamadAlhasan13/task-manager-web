@@ -44,7 +44,8 @@
   color: var(--color-primary);
 }
 
-.menuButton {
+/* `.bar .menuButton` outweighs the Button's own display rule, whatever order the CSS loads in. */
+.bar .menuButton {
   display: none;
 }
 
@@ -99,7 +100,7 @@
     padding: 0 var(--space-4);
   }
 
-  .menuButton {
+  .bar .menuButton {
     display: inline-flex;
   }
 

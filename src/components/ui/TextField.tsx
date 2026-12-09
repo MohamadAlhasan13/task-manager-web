@@ -1,7 +1,7 @@
-import type { InputHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { FormField, type FieldProps } from './FormField'
 
-export type TextFieldProps = FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'required'>
+export type TextFieldProps = FieldProps & Omit<ComponentProps<'input'>, 'className' | 'required'>
 
 /** A labelled single-line input with optional hint and error. */
 export function TextField({ label, hint, error, required, id, ...inputProps }: TextFieldProps) {

@@ -12,24 +12,6 @@ function ScreenPlaceholder({ title, description }: { title: string; description:
   )
 }
 
-export function ProjectsPage() {
-  return (
-    <ScreenPlaceholder
-      title="Projects"
-      description="List, create, edit and archive projects, and show membership."
-    />
-  )
-}
-
-export function ProjectDetailPage() {
-  return (
-    <ScreenPlaceholder
-      title="Project"
-      description="Task list or Kanban board with filters, pagination and status controls."
-    />
-  )
-}
-
 export function TaskDetailPage() {
   return (
     <ScreenPlaceholder title="Task" description="Description, assignee, priority, due date and comments." />

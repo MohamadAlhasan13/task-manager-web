@@ -78,7 +78,7 @@ describe('Login', () => {
   it('goes to the projects list when no page was asked for', async () => {
     await signInAsAlice()
 
-    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'My projects' })).toBeInTheDocument()
   })
 
   it('says how long to wait after too many attempts', async () => {
@@ -97,7 +97,7 @@ describe('Login', () => {
 
   it('explains an expired session after the API rejects the token', async () => {
     await signInAsAlice()
-    await screen.findByRole('heading', { name: 'Projects' })
+    await screen.findByRole('heading', { name: 'My projects' })
     // The account disappears on the server, so the next request gets 401.
     db.users = db.users.filter((user) => user.id !== SEED_IDS.alice)
 
@@ -133,7 +133,7 @@ describe('Register', () => {
 
     await fillRegister('Dana Lee', 'dana@example.com', 'long-enough')
 
-    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'My projects' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Notifications' })).toHaveTextContent('Welcome, Dana Lee! Your account is ready.')
     expect(db.users.some((user) => user.email === 'dana@example.com')).toBe(true)
   })
@@ -190,6 +190,16 @@ describe('Profile', () => {
     expect(screen.queryByText('Your session has ended. Please sign in again.')).not.toBeInTheDocument()
   })
 
+  it('starts at the projects list when signing in again after logging out', async () => {
+    await signInAsAlice('/profile')
+    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    await screen.findByRole('heading', { name: 'Sign in' })
+
+    await fillLogin('alice@example.com', SEED_PASSWORD)
+
+    expect(await screen.findByRole('heading', { name: 'My projects' })).toBeInTheDocument()
+  })
+
   it('sends signed-in users who open the login or register page to their projects', async () => {
     function GoTo({ to }: { to: string }) {
       const navigate = useNavigate()
@@ -204,11 +214,11 @@ describe('Profile', () => {
       '/login',
     )
     await fillLogin('alice@example.com', SEED_PASSWORD)
-    await screen.findByRole('heading', { name: 'Projects' })
+    await screen.findByRole('heading', { name: 'My projects' })
 
     for (const page of ['/login', '/register']) {
       await userEvent.click(screen.getByRole('button', { name: `go to ${page}` }))
-      expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'My projects' })).toBeInTheDocument()
     }
   })
 })
