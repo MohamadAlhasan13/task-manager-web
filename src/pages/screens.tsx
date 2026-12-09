@@ -53,7 +53,7 @@ export function ProfilePage() {
       <PageHeader title="Profile" />
       <Card title="Your account">
         <p className="muted">Current user information (GET /api/users/me) arrives in the auth screens step.</p>
-        <Button variant="secondary" onClick={signOut}>
+        <Button variant="secondary" onClick={() => signOut()}>
           Log out
         </Button>
       </Card>

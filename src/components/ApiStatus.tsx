@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, API_BASE_URL } from '../api/client'
+import { USE_MOCK_API } from '../api/mode'
 import styles from './ApiStatus.module.css'
 
 type Status = 'checking' | 'up' | 'down'
@@ -25,12 +26,12 @@ export function ApiStatus() {
 
   const label = {
     checking: 'Checking API…',
-    up: 'API connected',
+    up: USE_MOCK_API ? 'Mock API (development data)' : 'API connected',
     down: 'API unreachable',
   }[status]
 
   return (
-    <p className={[styles.status, status !== 'checking' && styles[status]].filter(Boolean).join(' ')} role="status" title={API_BASE_URL}>
+    <p className={[styles.status, status !== 'checking' && styles[status]].filter(Boolean).join(' ')} role="status" title={USE_MOCK_API ? 'Requests are answered by the in-browser mock (src/mocks)' : API_BASE_URL}>
       <span className={styles.dot} aria-hidden="true" /> {label}
     </p>
   )

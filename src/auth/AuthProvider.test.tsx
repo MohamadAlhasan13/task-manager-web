@@ -92,6 +92,22 @@ describe('AuthProvider state', () => {
     expect(result.current).toMatchObject({ token: null, isAuthenticated: false })
   })
 
+  it('records why the user was signed out, and clears it on the next sign-in', () => {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    expect(result.current.signOutReason).toBeNull()
+
+    act(() => result.current.signIn('jwt-token'))
+    act(() => result.current.signOut('expired'))
+    expect(result.current.signOutReason).toBe('expired')
+
+    act(() => result.current.signIn('jwt-token'))
+    expect(result.current.signOutReason).toBeNull()
+
+    // `onClick={signOut}` passes a click event: that is an ordinary logout.
+    act(() => result.current.signOut({ type: 'click' } as never))
+    expect(result.current.signOutReason).toBe('user')
+  })
+
   it('keeps signIn/signOut stable across renders', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
     const { signIn, signOut } = result.current
