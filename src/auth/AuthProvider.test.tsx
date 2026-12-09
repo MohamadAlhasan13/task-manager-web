@@ -1,12 +1,13 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { apiRequest } from '../api/client'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
+import { SEED_PASSWORD } from '../mocks/db'
+import { renderWithProviders } from '../test/renderWithProviders'
 
 function stubFetch() {
   const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
@@ -149,55 +150,29 @@ describe('AuthProvider state', () => {
 })
 
 describe('protected routes', () => {
-  /** Stand-in for the Phase 2 login page: signs in, then returns to the page the user asked for. */
-  function TestLogin() {
-    const { signIn } = useAuth()
-    const navigate = useNavigate()
-    const location = useLocation()
-    const from = (location.state as { from?: string } | null)?.from ?? '/projects'
-    return (
-      <button
-        onClick={() => {
-          signIn('jwt-token')
-          navigate(from, { replace: true })
-        }}
-      >
-        test sign in
-      </button>
-    )
+  async function signInAsAlice() {
+    await userEvent.type(screen.getByLabelText('Email'), 'alice@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), SEED_PASSWORD)
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   }
 
-  function renderAppAt(route: string) {
-    stubFetch()
-    return render(
-      <MemoryRouter initialEntries={[route]}>
-        <AuthProvider>
-          <Routes>
-            <Route path="/login" element={<TestLogin />} />
-            <Route path="/*" element={<App />} />
-          </Routes>
-        </AuthProvider>
-      </MemoryRouter>,
-    )
-  }
-
-  it('redirects to login, remembers the requested page and opens it after sign-in', async () => {
-    renderAppAt('/projects/42')
+  it('redirects to login, remembers the requested page (with its query) and opens it after sign-in', async () => {
+    renderWithProviders(<App />, '/projects/42?status=TODO')
     expect(screen.queryByRole('heading', { name: 'Project' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'test sign in' }))
+    await signInAsAlice()
 
-    expect(screen.getByRole('heading', { name: 'Project' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument()
   })
 
   it('logging out from the profile page returns to login and blocks protected pages again', async () => {
-    renderAppAt('/profile')
-    await userEvent.click(screen.getByRole('button', { name: 'test sign in' }))
-    expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    renderWithProviders(<App />, '/profile')
+    await signInAsAlice()
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
     expect(screen.queryByRole('heading', { name: 'Profile' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'test sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 })
