@@ -4,7 +4,14 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders, and login/registration are wired to the API in Phase 2.
+**Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders.
+
+| Phase | Status |
+|---|---|
+| 1. Planning (design documents, starter projects) | ✅ Approved |
+| 2. Backend ([task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api)) | ✅ Approved |
+| 3. Frontend: the screens, built against the backend API contract | Next |
+| 4. Integration: connect the screens to the API, end-to-end tests | Planned |
 
 ## Stack
 React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library, oxlint.
