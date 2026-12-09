@@ -6,9 +6,10 @@ import { resetDb } from '../mocks/db'
 import { resetRateLimit } from '../mocks/handlers'
 import { server } from '../mocks/server'
 
-// findBy/waitFor wait up to 3 s instead of 1 s: screens make several mock requests, and a busy CI
-// machine running the whole suite in parallel can be slower than one test alone.
-configure({ asyncUtilTimeout: 3000 })
+// findBy/waitFor wait up to 5 s instead of 1 s. Screens make several mock requests one after the
+// other (for example: search pause, URL update, render, request), and when the whole suite runs in
+// parallel on a busy machine each step can take a second. Passing tests don't wait longer.
+configure({ asyncUtilTimeout: 5000 })
 
 // Every test talks to the mock API. A request it doesn't know fails the test loudly.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))

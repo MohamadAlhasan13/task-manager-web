@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { authApi } from '../api/endpoints'
-import { queryKeys } from '../api/queryKeys'
+import { useMe } from '../api/hooks/me'
 import { useAuth } from '../auth/useAuth'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { useToast } from '../components/toast/useToast'
@@ -12,7 +10,7 @@ import styles from './ProfilePage.module.css'
 export function ProfilePage() {
   const { signOut } = useAuth()
   const toast = useToast()
-  const me = useQuery({ queryKey: queryKeys.me, queryFn: authApi.me })
+  const me = useMe()
 
   function logOut() {
     signOut()
