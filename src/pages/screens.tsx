@@ -1,10 +1,21 @@
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
-import { PagePlaceholder } from '../components/PagePlaceholder'
+import { AuthLayout } from '../components/AuthLayout'
+import { Button, Card, EmptyState, PageHeader } from '../components/ui'
+
+/** Stand-in for a screen that a later Phase 3 branch builds. */
+function ScreenPlaceholder({ title, description }: { title: string; description: string }) {
+  return (
+    <>
+      <PageHeader title={title} description={description} />
+      <EmptyState title="Coming soon" message="This screen is built in a later Phase 3 step." />
+    </>
+  )
+}
 
 export function ProjectsPage() {
   return (
-    <PagePlaceholder
+    <ScreenPlaceholder
       title="Projects"
       description="List, create, edit and archive projects, and show membership."
     />
@@ -13,7 +24,7 @@ export function ProjectsPage() {
 
 export function ProjectDetailPage() {
   return (
-    <PagePlaceholder
+    <ScreenPlaceholder
       title="Project"
       description="Task list or Kanban board with filters, pagination and status controls."
     />
@@ -22,16 +33,13 @@ export function ProjectDetailPage() {
 
 export function TaskDetailPage() {
   return (
-    <PagePlaceholder
-      title="Task"
-      description="Description, assignee, priority, due date and comments."
-    />
+    <ScreenPlaceholder title="Task" description="Description, assignee, priority, due date and comments." />
   )
 }
 
 export function DashboardPage() {
   return (
-    <PagePlaceholder
+    <ScreenPlaceholder
       title="Dashboard"
       description="Task counts by status, overdue tasks and tasks assigned to you."
     />
@@ -41,23 +49,23 @@ export function DashboardPage() {
 export function ProfilePage() {
   const { signOut } = useAuth()
   return (
-    <section className="placeholder">
-      <h1>Profile</h1>
-      <p>Current user information (GET /api/users/me) arrives in Phase 3.</p>
-      <button type="button" onClick={signOut}>
-        Log out
-      </button>
-    </section>
+    <>
+      <PageHeader title="Profile" />
+      <Card title="Your account">
+        <p className="muted">Current user information (GET /api/users/me) arrives in the auth screens step.</p>
+        <Button variant="secondary" onClick={signOut}>
+          Log out
+        </Button>
+      </Card>
+    </>
   )
 }
 
 export function NotFoundPage() {
   return (
-    <main className="auth-page">
-      <section className="auth-card">
-        <h1>Page not found</h1>
-        <Link to="/projects">Back to projects</Link>
-      </section>
-    </main>
+    <AuthLayout title="Page not found">
+      <p>The page you asked for does not exist.</p>
+      <Link to="/projects">Back to projects</Link>
+    </AuthLayout>
   )
 }
