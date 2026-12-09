@@ -1,7 +1,7 @@
-import type { TextareaHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { FormField, type FieldProps } from './FormField'
 
-export type TextAreaProps = FieldProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'required'>
+export type TextAreaProps = FieldProps & Omit<ComponentProps<'textarea'>, 'className' | 'required'>
 
 /** A labelled multi-line input with optional hint and error. */
 export function TextArea({ label, hint, error, required, id, ...textareaProps }: TextAreaProps) {

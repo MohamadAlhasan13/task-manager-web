@@ -66,6 +66,10 @@
   border-top: 1px solid var(--color-border);
 }
 
+.inBody {
+  margin: var(--space-5) calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+}
+
 @media (max-width: 600px) {
   .backdrop {
     place-items: end stretch;

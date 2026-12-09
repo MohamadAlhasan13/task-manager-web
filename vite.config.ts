@@ -13,5 +13,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Screen tests type into forms and wait for several mock requests; give slow CI machines room.
+    testTimeout: 15_000,
   },
 })

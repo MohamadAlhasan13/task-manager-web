@@ -6,7 +6,7 @@ import { App } from '../App'
 import { apiRequest } from '../api/client'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
-import { SEED_PASSWORD } from '../mocks/db'
+import { SEED_IDS, SEED_PASSWORD } from '../mocks/db'
 import { renderWithProviders } from '../test/renderWithProviders'
 
 function stubFetch() {
@@ -157,12 +157,12 @@ describe('protected routes', () => {
   }
 
   it('redirects to login, remembers the requested page (with its query) and opens it after sign-in', async () => {
-    renderWithProviders(<App />, '/projects/42?status=TODO')
-    expect(screen.queryByRole('heading', { name: 'Project' })).not.toBeInTheDocument()
+    renderWithProviders(<App />, `/projects/${SEED_IDS.website}?status=TODO`)
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
 
     await signInAsAlice()
 
-    expect(await screen.findByRole('heading', { name: 'Project' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Website redesign' })).toBeInTheDocument()
   })
 
   it('logging out from the profile page returns to login and blocks protected pages again', async () => {

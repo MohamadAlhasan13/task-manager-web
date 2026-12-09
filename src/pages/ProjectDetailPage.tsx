@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { describeError } from '../api/errors'
+import { useMembers, useProject } from '../api/hooks/projects'
+import { ApiErrorBanner } from '../components/ApiErrorBanner'
+import { Badge, Button, ButtonLink, EmptyState, PageHeader, Spinner } from '../components/ui'
+import { MembersDialog } from '../features/projects/MembersDialog'
+import { ProjectFormDialog } from '../features/projects/ProjectFormDialog'
+
+/**
+ * Screen 3: project header (name, owner, members, Members / Dashboard / Edit). The task list and
+ * board are added in the next Phase 3 branch.
+ */
+export function ProjectDetailPage() {
+  const { projectId = '' } = useParams()
+  const project = useProject(projectId)
+  const members = useMembers(projectId)
+  const [open, setOpen] = useState<'members' | 'edit' | null>(null)
+
+  if (project.isPending) return <Spinner label="Loading project…" showLabel />
+  if (project.isError) {
+    if (describeError(project.error).kind === 'notFound') {
+      return (
+        <EmptyState
+          title="Project not found"
+          message="It doesn’t exist, or you are not a member of it."
+          action={<ButtonLink to="/projects">Back to projects</ButtonLink>}
+        />
+      )
+    }
+    return <ApiErrorBanner error={project.error} onRetry={() => void project.refetch()} />
+  }
+
+  const p = project.data
+  const isOwner = p.myRole === 'OWNER'
+  const memberNames = members.data?.map((m) => m.name).join(', ')
+
+  return (
+    <>
+      <PageHeader
+        back={{ to: '/projects', label: 'Projects' }}
+        title={
+          <>
+            {p.name} {p.archived && <Badge tone="warning">Archived</Badge>}
+          </>
+        }
+        description={
+          <>
+            Owner: {p.owner.name}
+            {memberNames && <> · Members: {memberNames}</>}
+            {p.description && (
+              <>
+                <br />
+                {p.description}
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setOpen('members')}>
+              Members
+            </Button>
+            <ButtonLink to={`/projects/${p.id}/dashboard`}>Dashboard</ButtonLink>
+            {isOwner && !p.archived && (
+              <Button variant="secondary" onClick={() => setOpen('edit')}>
+                Edit
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      {p.archived && (
+        <p className="muted">This project is archived: you can read everything, but nothing can be changed.</p>
+      )}
+      <EmptyState title="Tasks" message="The task list and board are built in the next Phase 3 step." />
+
+      <MembersDialog open={open === 'members'} onClose={() => setOpen(null)} project={p} />
+      <ProjectFormDialog open={open === 'edit'} projectId={p.id} onClose={() => setOpen(null)} />
+    </>
+  )
+}

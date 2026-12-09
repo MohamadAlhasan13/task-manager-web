@@ -4,12 +4,12 @@ import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { LoginPage } from './pages/LoginPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { ProjectDetailPage } from './pages/ProjectDetailPage'
+import { ProjectsPage } from './pages/ProjectsPage'
 import { RegisterPage } from './pages/RegisterPage'
 import {
   DashboardPage,
   NotFoundPage,
-  ProjectDetailPage,
-  ProjectsPage,
   TaskDetailPage,
 } from './pages/screens'
 import { Spinner } from './components/ui'

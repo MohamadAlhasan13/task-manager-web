@@ -4,7 +4,7 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, and the Login, Register and Profile screens. The project and task screens come next, branch by branch.
+**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, the Login, Register and Profile screens, and the Projects list with the members panel. The task screens and the dashboard come next, branch by branch.
 
 | Phase | Status |
 |---|---|
@@ -19,7 +19,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data lo
 ## Structure (`src/`)
 | Folder | Purpose |
 |---|---|
-| `api/` | The backend API contract. `types.ts`: every request and response type. `endpoints.ts`: one function per endpoint (`authApi`, `projectsApi`, `membersApi`, `tasksApi`, `commentsApi`). `client.ts`: `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `errors.ts`: what each error means to the user. `queryClient.ts` / `QueryProvider.tsx`: the data cache. `queryKeys.ts`: cache keys |
+| `api/` | The backend API contract. `types.ts`: every request and response type. `endpoints.ts`: one function per endpoint (`authApi`, `projectsApi`, `membersApi`, `tasksApi`, `commentsApi`). `client.ts`: `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `errors.ts`: what each error means to the user. `queryClient.ts` / `QueryProvider.tsx`: the data cache. `queryKeys.ts`: cache keys. `hooks/`: data hooks per resource (`useProjects`, `useUpdateProject`, `useAddMember`, ...) that refresh exactly what a change affects |
 | `mocks/` | Mock API (MSW) with seed data, used in development and by every test. Never part of production builds |
 | `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook. `signIn`/`signOut` update `api/tokenStore` synchronously, so the very next request already has (or no longer has) the token |
 | `components/ui/` | Design system components (see below). Pages import from `components/ui` instead of styling raw elements |
@@ -27,6 +27,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data lo
 | `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus`, `ApiErrorBanner` |
 | `styles/` | `tokens.css` (colours, spacing, type, radii, shadows) and `global.css` (base element styles) |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
+| `features/` | Pieces of one feature used by several pages, for example `features/projects`: `ProjectFormDialog` (new/edit, sends `version`) and `MembersDialog` |
 | `forms/` | `validation.ts`: client-side rules that mirror the backend's limits, plain-word versions of the backend's field messages, and focus on the first invalid field |
 | `utils/` | `format.ts`: date formatting (due dates read in UTC, so they never shift a day) |
 | `test/` | Test setup and `renderWithProviders` helper |
