@@ -1,0 +1,83 @@
+/*
+ * Design tokens: the single source for colours, spacing, type, radii and shadows.
+ * Components use these variables only, never raw values, so every page looks the same.
+ * Text/background pairs meet WCAG AA contrast (4.5:1 for body text).
+ */
+:root {
+  /* Colour: surfaces and text */
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef2f6;
+  --color-text: #1f2933;
+  --color-text-muted: #52606d;
+  --color-border: #d9e2ec;
+  --color-border-strong: #9aa5b1;
+
+  /* Colour: actions */
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-soft: #dbeafe;
+  --color-on-primary: #ffffff;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-on-danger: #ffffff;
+  --color-focus: #2563eb;
+
+  /* Colour: feedback tones (text on soft background) */
+  --tone-neutral-bg: #e4e7eb;
+  --tone-neutral-text: #323f4b;
+  --tone-info-bg: #dbeafe;
+  --tone-info-text: #1e3a8a;
+  --tone-success-bg: #dcfce7;
+  --tone-success-text: #166534;
+  --tone-warning-bg: #fef3c7;
+  --tone-warning-text: #92400e;
+  --tone-danger-bg: #fee2e2;
+  --tone-danger-text: #991b1b;
+
+  /* Spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Typography */
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 600;
+  --font-weight-bold: 700;
+  --line-height: 1.5;
+
+  /* Shape and depth */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.08);
+  --shadow-lg: 0 10px 30px rgb(15 23 42 / 0.2);
+
+  /* Layout */
+  --content-max-width: 1100px;
+  --header-height: 3.5rem;
+  --breakpoint-mobile: 600px; /* reference only: media queries cannot read variables */
+
+  /* Layers */
+  --z-header: 10;
+  --z-dialog: 100;
+  --z-toast: 200;
+
+  --transition-fast: 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+  }
+}

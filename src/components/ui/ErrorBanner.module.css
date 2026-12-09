@@ -1,0 +1,29 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.warning {
+  border-color: var(--tone-warning-text);
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+}
+
+.text {
+  margin: 0;
+}
+
+.title {
+  display: block;
+  font-weight: var(--font-weight-bold);
+}

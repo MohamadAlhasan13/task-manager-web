@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
@@ -11,6 +12,10 @@ import {
   ProjectsPage,
   TaskDetailPage,
 } from './pages/screens'
+import { Spinner } from './components/ui'
+
+/** Component catalogue, only in development: the import is removed from production builds. */
+const UiGalleryPage = import.meta.env.DEV ? lazy(() => import('./pages/UiGalleryPage')) : null
 
 /** Route map for the six screens in spec section 10. */
 export function App() {
@@ -29,6 +34,17 @@ export function App() {
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>
+
+      {UiGalleryPage && (
+        <Route
+          path="/dev/ui"
+          element={
+            <Suspense fallback={<Spinner />}>
+              <UiGalleryPage />
+            </Suspense>
+          }
+        />
+      )}
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

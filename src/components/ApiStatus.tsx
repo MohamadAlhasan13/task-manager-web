@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, API_BASE_URL } from '../api/client'
+import styles from './ApiStatus.module.css'
 
 type Status = 'checking' | 'up' | 'down'
 
@@ -29,8 +30,8 @@ export function ApiStatus() {
   }[status]
 
   return (
-    <p className={`api-status api-status--${status}`} role="status" title={API_BASE_URL}>
-      <span className="dot" aria-hidden="true" /> {label}
+    <p className={[styles.status, status !== 'checking' && styles[status]].filter(Boolean).join(' ')} role="status" title={API_BASE_URL}>
+      <span className={styles.dot} aria-hidden="true" /> {label}
     </p>
   )
 }

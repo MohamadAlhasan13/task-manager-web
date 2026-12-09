@@ -4,13 +4,13 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 1 starter. It has routing for the six screens, protected pages, a typed API client, in-memory authentication state and component tests. The screens are placeholders.
+**Status:** Phase 3 in progress. The shared design system (tokens, reusable components, responsive layout) is in place; the screens are built next, branch by branch, against the backend API contract.
 
 | Phase | Status |
 |---|---|
 | 1. Planning (design documents, starter projects) | ✅ Approved |
 | 2. Backend ([task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api)) | ✅ Approved |
-| 3. Frontend: the screens, built against the backend API contract | Next |
+| 3. Frontend: the screens, built against the backend API contract | In progress |
 | 4. Integration: connect the screens to the API, end-to-end tests | Planned |
 
 ## Stack
@@ -21,9 +21,33 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library
 |---|---|
 | `api/` | `client.ts`: typed `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `types.ts`: response types |
 | `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook. `signIn`/`signOut` update `api/tokenStore` synchronously, so the very next request already has (or no longer has) the token |
-| `components/` | Reusable pieces: `ProtectedRoute`, `AppLayout`, `ApiStatus`, `PagePlaceholder` |
+| `components/ui/` | Design system components (see below). Pages import from `components/ui` instead of styling raw elements |
+| `components/toast/` | `ToastProvider` + `useToast()` for short confirmation messages |
+| `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus` |
+| `styles/` | `tokens.css` (colours, spacing, type, radii, shadows) and `global.css` (base element styles) |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
 | `test/` | Test setup and `renderWithProviders` helper |
+
+## Design system
+Every page is built from the same pieces, so spacing, colours and behaviour stay consistent.
+
+- **Tokens** (`src/styles/tokens.css`): the only place raw colours and sizes appear. Text colours meet WCAG AA contrast.
+- **Styling:** CSS Modules next to each component (`Button.module.css`), so class names never clash. No UI library.
+- **Components** (`src/components/ui`):
+
+| Component | Use |
+|---|---|
+| `Button`, `ButtonLink` | Actions and button-style links. Variants `primary`, `secondary`, `danger`, `ghost`; `loading` shows a spinner and blocks double submits |
+| `TextField`, `TextArea`, `Select` | Labelled form controls. `error` and `hint` are linked with `aria-describedby`; `error` sets `aria-invalid` |
+| `Dialog` | Modal with focus trap, Escape to close, scroll lock and focus return. Becomes a bottom sheet under 600px |
+| `ConfirmDialog` | Asks before delete or archive. Focus starts on Cancel |
+| `Card`, `PageHeader`, `EmptyState` | Page structure: boxed sections, the page title area, and empty lists with a next step |
+| `Badge` | Status, priority and role labels; the text carries the meaning, colour is a second hint |
+| `ErrorBanner`, `Spinner`, toasts | Loading, error (with retry) and success feedback, announced to screen readers |
+| `Pagination` | Previous/Next for the API's zero-based `PageResponse` |
+
+- **Layout:** sticky header with a skip link. Under 600px the navigation folds behind a Menu button.
+- **Catalogue:** in development, open http://localhost:5173/dev/ui to see and try every component. The route is not part of production builds.
 
 ## Routes
 | Path | Screen | Access |
@@ -34,6 +58,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library
 | `/projects/:projectId/dashboard` | Dashboard | Signed in |
 | `/tasks/:taskId` | Task detail | Signed in |
 | `/profile` | Profile + logout | Signed in |
+| `/dev/ui` | Component catalogue | Development only |
 
 ## Running locally
 1. Start the backend (see `task-manager-api`).
