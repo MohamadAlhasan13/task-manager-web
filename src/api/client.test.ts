@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest } from './client'
+import { ApiError, apiRequest, toQueryString } from './client'
 import { tokenStore } from './tokenStore'
 
 function stubFetch(response: () => Response) {
@@ -44,14 +44,24 @@ describe('apiRequest', () => {
     expect(sentHeaders(fetchMock, 1).has('Authorization')).toBe(false)
   })
 
-  it('adds a JSON Content-Type only when there is a body', async () => {
+  it('sends `json` as a JSON body, with Content-Type only when there is a body', async () => {
     const fetchMock = stubFetch(() => new Response('{}', { status: 200 }))
 
-    await apiRequest('/api/projects', { method: 'POST', body: '{"name":"x"}' })
+    await apiRequest('/api/projects', { method: 'POST', json: { name: 'x', description: undefined } })
     await apiRequest('/api/projects')
 
     expect(sentHeaders(fetchMock, 0).get('Content-Type')).toBe('application/json')
+    expect(fetchMock.mock.calls[0][1]?.body).toBe('{"name":"x"}')
     expect(sentHeaders(fetchMock, 1).has('Content-Type')).toBe(false)
+    expect(fetchMock.mock.calls[1][1]?.body).toBeUndefined()
+  })
+
+  it('keeps null in a JSON body (PATCH uses null to clear a field)', async () => {
+    const fetchMock = stubFetch(() => new Response('{}', { status: 200 }))
+
+    await apiRequest('/api/tasks/1', { method: 'PATCH', json: { dueDate: null } })
+
+    expect(fetchMock.mock.calls[0][1]?.body).toBe('{"dueDate":null}')
   })
 
   it('returns undefined for 204 No Content', async () => {
@@ -80,5 +90,33 @@ describe('apiRequest', () => {
     expect(error.status).toBe(502)
     expect(error.body).toBeNull()
     expect(error.message).toBe('Request failed with status 502')
+  })
+
+  it('throws ApiError with status 0 when the server cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+
+    const error = (await apiRequest('/api/projects').catch((e: unknown) => e)) as ApiError
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(0)
+    expect(error.message).toBe('Could not reach the server')
+  })
+
+  it('reads Retry-After from a 429', async () => {
+    stubFetch(() => new Response('{"message":"Too many requests, please try again later"}', { status: 429, headers: { 'Retry-After': '42' } }))
+
+    const error = (await apiRequest('/api/auth/login').catch((e: unknown) => e)) as ApiError
+
+    expect(error.status).toBe(429)
+    expect(error.retryAfterSeconds).toBe(42)
+  })
+})
+
+describe('toQueryString', () => {
+  it('leaves out empty values and encodes the rest', () => {
+    expect(toQueryString({ q: 'a b&c', status: undefined, assigneeId: '', page: 0, archived: false })).toBe(
+      '?q=a+b%26c&page=0&archived=false',
+    )
+    expect(toQueryString({ q: undefined })).toBe('')
   })
 })

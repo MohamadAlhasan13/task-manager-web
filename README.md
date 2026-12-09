@@ -4,7 +4,7 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 in progress. The shared design system (tokens, reusable components, responsive layout) is in place; the screens are built next, branch by branch, against the backend API contract.
+**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), and the typed API contract with a mock API. The screens come next, branch by branch.
 
 | Phase | Status |
 |---|---|
@@ -14,16 +14,17 @@ React frontend for the Task Management System training project.
 | 4. Integration: connect the screens to the API, end-to-end tests | Planned |
 
 ## Stack
-React 19, TypeScript 5.9 (strict), Vite 8, React Router, Vitest, Testing Library, oxlint.
+React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data loading and caching), MSW (mock API for development and tests), Vitest, Testing Library, oxlint.
 
 ## Structure (`src/`)
 | Folder | Purpose |
 |---|---|
-| `api/` | `client.ts`: typed `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `types.ts`: response types |
+| `api/` | The backend API contract. `types.ts`: every request and response type. `endpoints.ts`: one function per endpoint (`authApi`, `projectsApi`, `membersApi`, `tasksApi`, `commentsApi`). `client.ts`: `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `errors.ts`: what each error means to the user. `queryClient.ts` / `QueryProvider.tsx`: the data cache. `queryKeys.ts`: cache keys |
+| `mocks/` | Mock API (MSW) with seed data, used in development and by every test. Never part of production builds |
 | `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook. `signIn`/`signOut` update `api/tokenStore` synchronously, so the very next request already has (or no longer has) the token |
 | `components/ui/` | Design system components (see below). Pages import from `components/ui` instead of styling raw elements |
 | `components/toast/` | `ToastProvider` + `useToast()` for short confirmation messages |
-| `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus` |
+| `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus`, `ApiErrorBanner` |
 | `styles/` | `tokens.css` (colours, spacing, type, radii, shadows) and `global.css` (base element styles) |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
 | `test/` | Test setup and `renderWithProviders` helper |
@@ -60,13 +61,38 @@ Every page is built from the same pieces, so spacing, colours and behaviour stay
 | `/profile` | Profile + logout | Signed in |
 | `/dev/ui` | Component catalogue | Development only |
 
-## Running locally
-1. Start the backend (see `task-manager-api`).
-2. Install dependencies: `npm install`
-3. Optional: copy `.env.example` to `.env.local` and set `VITE_API_URL` if the API isn't on `http://localhost:8080`. Every `.env*` file except `.env.example` is git-ignored, so never commit real values. Note that `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets.
-4. Start the dev server: `npm run dev`, then open http://localhost:5173
+## API contract and mock API
+Phase 3 builds the screens against the backend's API contract (`task-manager-api/docs/design/05-api-outline.md`), without the backend running. Phase 4 connects the real API.
 
-The login page shows **API connected** when the frontend can reach `GET /api/health`.
+- **Contract:** `src/api/types.ts` and `src/api/endpoints.ts` mirror every endpoint, including `version` for optimistic locking and the zero-based `PageResponse`. Screens never build URLs themselves.
+- **Mock API:** in development, [MSW](https://mswjs.io) answers every `/api` request inside the browser. Its handlers (`src/mocks/handlers.ts`) follow the backend's rules, in the same order and with the same messages:
+  - 401 without a valid token.
+  - 404 for a missing item or a non-member.
+  - Then 409 for an archived project, then 403 for owner-only actions.
+  - 400 with `fieldErrors`.
+  - 409 for a stale `version`.
+  - 429 after 20 login or register attempts in a minute.
+- **Contract tests:** `src/mocks/mockApi.test.ts` pins these rules. Every component test runs against the same mock.
+- **Seed accounts** (mock only, password `password123` for all):
+
+| Email | Role in the seed data |
+|---|---|
+| `alice@example.com` | Owner of "Website redesign" (25 tasks) and the archived "Old intranet"; member of "Mobile app" |
+| `bob@example.com` | Member of "Website redesign"; owner of "Mobile app" |
+| `carol@example.com` | Outsider: owns only "Carol's notes", gets 404 for the others |
+
+- In the browser console, `__mockApi.resetDb()` puts the seed data back and `__mockApi.db` shows it. A page reload also resets it.
+- **Shared error handling:**
+  - Any 401 while signed in signs the user out with reason `expired`, so the login page can say why. Signing out empties the data cache.
+  - `ApiErrorBanner` shows every other error the same way: Reload for a stale version, the wait time for a 429, no details for a 500.
+  - Forms show `fieldErrors` next to their fields.
+
+## Running locally
+1. Install dependencies: `npm install`
+2. Start the dev server: `npm run dev`, then open http://localhost:5173. The mock API answers, so no backend is needed. The login page shows **Mock API (development data)**.
+3. To use the real backend instead, start `task-manager-api`, then copy `.env.example` to `.env.local` and set `VITE_API_MOCK=false`. Also set `VITE_API_URL` if the API isn't on `http://localhost:8080`. The login page then shows **API connected** when it can reach `GET /api/health`.
+
+Every `.env*` file except `.env.example` is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings.
 
 ## Scripts
 | Command | What it does |

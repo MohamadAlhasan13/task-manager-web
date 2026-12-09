@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react'
+import { msw } from 'msw/vite'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // msw(): serves the mock API's service worker in development (see src/mocks/browser.ts).
+  plugins: [react(), msw()],
   server: {
     port: 5173,
     strictPort: true, // the backend's CORS allows exactly this origin
