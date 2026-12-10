@@ -1,0 +1,9 @@
+.section {
+  margin-top: var(--space-5);
+}
+
+/* The previous page stays visible, dimmed, while the next one loads. */
+.loading {
+  opacity: 0.6;
+  transition: opacity var(--transition-fast);
+}

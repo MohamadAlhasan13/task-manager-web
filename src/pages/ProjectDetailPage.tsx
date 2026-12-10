@@ -6,10 +6,11 @@ import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { Badge, Button, ButtonLink, EmptyState, PageHeader, Spinner } from '../components/ui'
 import { MembersDialog } from '../features/projects/MembersDialog'
 import { ProjectFormDialog } from '../features/projects/ProjectFormDialog'
+import { ProjectTasks } from '../features/tasks/ProjectTasks'
 
 /**
- * Screen 3: project header (name, owner, members, Members / Dashboard / Edit). The task list and
- * board are added in the next Phase 3 branch.
+ * Screen 3: project header (name, owner, members, Members / Dashboard / Edit), then the tasks
+ * with their filters, as a list or a board.
  */
 export function ProjectDetailPage() {
   const { projectId = '' } = useParams()
@@ -74,7 +75,7 @@ export function ProjectDetailPage() {
       {p.archived && (
         <p className="muted">This project is archived: you can read everything, but nothing can be changed.</p>
       )}
-      <EmptyState title="Tasks" message="The task list and board are built in the next Phase 3 step." />
+      <ProjectTasks project={p} members={members.data} />
 
       <MembersDialog open={open === 'members'} onClose={() => setOpen(null)} project={p} />
       <ProjectFormDialog open={open === 'edit'} projectId={p.id} onClose={() => setOpen(null)} />

@@ -1,0 +1,94 @@
+.toolbar {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(8rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* The fields sit in a grid, so their usual bottom margin is not needed. */
+.filters > *,
+.filters > * > * {
+  margin-bottom: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* List / Board: a segmented control made of two radio buttons. */
+.view {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.viewOption {
+  position: relative;
+  cursor: pointer;
+}
+
+.viewOption input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.viewOption span {
+  display: block;
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--font-weight-medium);
+}
+
+.viewOption + .viewOption span {
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.viewOption input:checked + span {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.viewOption input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    padding: var(--space-3);
+  }
+}
