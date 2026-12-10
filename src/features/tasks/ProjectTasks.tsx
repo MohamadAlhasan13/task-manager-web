@@ -4,8 +4,8 @@ import { useTaskList } from '../../api/hooks/tasks'
 import type { MemberResponse, ProjectResponse, TaskResponse } from '../../api/types'
 import { ApiErrorBanner } from '../../components/ApiErrorBanner'
 import { Button, EmptyState, Pagination, Spinner } from '../../components/ui'
-import { NewTaskDialog } from './NewTaskDialog'
 import { TaskBoard } from './TaskBoard'
+import { TaskFormDialog } from './TaskFormDialog'
 import { TaskList } from './TaskList'
 import { canChangeStatus, canManageTasks } from './permissions'
 import { TaskToolbar } from './TaskToolbar'
@@ -80,7 +80,7 @@ export function ProjectTasks({ project, members }: ProjectTasksProps) {
       )}
 
       {canCreate && (
-        <NewTaskDialog open={creating} onClose={() => setCreating(false)} projectId={project.id} members={members ?? []} />
+        <TaskFormDialog open={creating} onClose={() => setCreating(false)} projectId={project.id} members={members ?? []} />
       )}
     </section>
   )
