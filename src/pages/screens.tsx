@@ -12,12 +12,6 @@ function ScreenPlaceholder({ title, description }: { title: string; description:
   )
 }
 
-export function TaskDetailPage() {
-  return (
-    <ScreenPlaceholder title="Task" description="Description, assignee, priority, due date and comments." />
-  )
-}
-
 export function DashboardPage() {
   return (
     <ScreenPlaceholder

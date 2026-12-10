@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { tasksApi } from '../endpoints'
+import { commentsApi, tasksApi } from '../endpoints'
 import { queryKeys } from '../queryKeys'
-import type { CreateTaskRequest, TaskQuery, TaskResponse, TaskStatus } from '../types'
+import type { CommentResponse, CreateTaskRequest, TaskQuery, TaskResponse, TaskStatus, UpdateTaskRequest } from '../types'
 
 /**
  * Data hooks for tasks. A task change refreshes the project's task lists and dashboard, and stores
@@ -16,6 +16,10 @@ export function useTaskList(projectId: string, query: TaskQuery, options: { enab
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   })
+}
+
+export function useTask(taskId: string) {
+  return useQuery({ queryKey: queryKeys.tasks.detail(taskId), queryFn: () => tasksApi.get(taskId) })
 }
 
 function useStoreTask() {
@@ -67,6 +71,46 @@ export function useChangeTaskStatus({ onSaved, onFailed }: ChangeStatusCallbacks
         queryClient.invalidateQueries({ queryKey: queryKeys.projects.tasks(task.projectId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks.detail(task.id) }),
       ])
+    },
+  })
+}
+
+/** Owner only. Send `version` from the loaded task: a newer change by someone else then fails with 409. */
+export function useUpdateTask(taskId: string) {
+  const store = useStoreTask()
+  return useMutation({ mutationFn: (body: UpdateTaskRequest) => tasksApi.update(taskId, body), onSuccess: store })
+}
+
+/** Owner only. The task and its comments are gone: drop them from the cache instead of refetching a 404. */
+export function useDeleteTask() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (task: TaskResponse) => tasksApi.remove(task.id),
+    onSuccess: (_result, task) => {
+      queryClient.removeQueries({ queryKey: queryKeys.tasks.detail(task.id) })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.tasks(task.projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.dashboard(task.projectId) }),
+      ])
+    },
+  })
+}
+
+export function useComments(taskId: string) {
+  return useQuery({ queryKey: queryKeys.tasks.comments(taskId), queryFn: () => commentsApi.list(taskId) })
+}
+
+/** Any member of an active project. The new comment is added to the list at once (oldest first). */
+export function useAddComment(taskId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: string) => commentsApi.add(taskId, { body }),
+    onSuccess: (comment) => {
+      queryClient.setQueryData(queryKeys.tasks.comments(taskId), (list: CommentResponse[] | undefined) =>
+        list ? [...list, comment] : list,
+      )
+      // Also picks up comments others wrote meanwhile; no need to wait for it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.comments(taskId) })
     },
   })
 }

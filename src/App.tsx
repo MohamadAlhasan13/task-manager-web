@@ -7,10 +7,10 @@ import { ProfilePage } from './pages/ProfilePage'
 import { ProjectDetailPage } from './pages/ProjectDetailPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { TaskDetailPage } from './pages/TaskDetailPage'
 import {
   DashboardPage,
   NotFoundPage,
-  TaskDetailPage,
 } from './pages/screens'
 import { Spinner } from './components/ui'
 
