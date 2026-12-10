@@ -30,6 +30,11 @@ export function useMembers(projectId: string, options: { enabled?: boolean } = {
   })
 }
 
+/** Counts by status, overdue tasks and my open tasks. Task changes refresh it (see hooks/tasks.ts). */
+export function useDashboard(projectId: string) {
+  return useQuery({ queryKey: queryKeys.projects.dashboard(projectId), queryFn: () => projectsApi.dashboard(projectId) })
+}
+
 /** After any project change: the detail gets the new response, every project list refetches. */
 function useStoreProject() {
   const queryClient = useQueryClient()
