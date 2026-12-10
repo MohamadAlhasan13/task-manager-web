@@ -4,14 +4,25 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, the Login, Register and Profile screens, the Projects list with the members panel, the project's tasks as a list or a board with filters in the URL, the task page with edit, delete and comments, and the project dashboard. All six screens of the spec are built; Phase 3 results and docs come next.
+**Status:** Phase 3 done, waiting for the team lead's review. All six screens of the spec are built from one shared design system, against the backend's API contract, and tested against a mock of that API: 206 tests, WCAG AA checks on every screen, desktop and phone layouts. Results: [docs/test-results.md](docs/test-results.md) · Accessibility: [docs/accessibility.md](docs/accessibility.md).
 
 | Phase | Status |
 |---|---|
 | 1. Planning (design documents, starter projects) | ✅ Approved |
 | 2. Backend ([task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api)) | ✅ Approved |
-| 3. Frontend: the screens, built against the backend API contract | In progress |
+| 3. Frontend: the screens, built against the backend API contract | ✅ Done, waiting for review |
 | 4. Integration: connect the screens to the API, end-to-end tests | Planned |
+
+## Screenshots
+Mock data, signed in as Alice (owner of "Website redesign"). All 20 screenshots (desktop and phone) are in [docs/screenshots](docs/screenshots/).
+
+| Project tasks (list) | Board | Task |
+|---|---|---|
+| ![Task list with filters](docs/screenshots/desktop-04-project-tasks-list.png) | ![Board view](docs/screenshots/desktop-05-project-tasks-board.png) | ![Task page with comments](docs/screenshots/desktop-07-task-detail.png) |
+
+| Dashboard | Projects | Phone: task list |
+|---|---|---|
+| ![Dashboard](docs/screenshots/desktop-09-dashboard.png) | ![Projects list](docs/screenshots/desktop-03-projects.png) | ![Task cards on a phone](docs/screenshots/mobile-04-project-tasks-list.png) |
 
 ## Stack
 React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data loading and caching), MSW (mock API for development and tests), Vitest, Testing Library, oxlint.
@@ -25,7 +36,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data lo
 | `components/ui/` | Design system components (see below). Pages import from `components/ui` instead of styling raw elements |
 | `components/toast/` | `ToastProvider` + `useToast()` for short confirmation messages |
 | `components/` | App pieces: `AppLayout` (signed-in shell), `AuthLayout` (signed-out card), `ProtectedRoute`, `ApiStatus`, `ApiErrorBanner` |
-| `styles/` | `tokens.css` (colours, spacing, type, radii, shadows) and `global.css` (base element styles) |
+| `styles/` | `tokens.css` (colours, spacing, type, radii, shadows), `global.css` (base element styles) and `tokens.test.ts` (WCAG contrast of every colour pair in use) |
 | `pages/` | Screens: Login, Register, Projects, Project detail, Task detail, Dashboard, Profile |
 | `features/` | Pieces of one feature used by several pages, for example `features/projects`: `ProjectFormDialog` (new/edit, sends `version`) and `MembersDialog`; `features/tasks`: filter bar, list, board, status control, `TaskFormDialog` (new/edit, sends `version`) and `TaskComments`, with `useTaskFilters` (filters, sort, page and view in the URL) and `permissions.ts` (who may change what, mirroring the API) |
 | `forms/` | `validation.ts`: client-side rules that mirror the backend's limits, plain-word versions of the backend's field messages, and focus on the first invalid field |
@@ -35,7 +46,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data lo
 ## Design system
 Every page is built from the same pieces, so spacing, colours and behaviour stay consistent.
 
-- **Tokens** (`src/styles/tokens.css`): the only place raw colours and sizes appear. Text colours meet WCAG AA contrast.
+- **Tokens** (`src/styles/tokens.css`): the only place raw colours and sizes appear. Text meets WCAG AA contrast (4.5:1), and control borders and the focus ring meet 3:1; `tokens.test.ts` checks every pair in CI.
 - **Styling:** CSS Modules next to each component (`Button.module.css`), so class names never clash. No UI library.
 - **Components** (`src/components/ui`):
 
@@ -111,7 +122,7 @@ Every `.env*` file except `.env.example` is git-ignored, so never commit real va
 - The JWT lives in memory, so a page reload signs the user out (V1 requirement).
 - Hidden buttons are only a convenience: every permission is enforced by the backend.
 
-Latest full build and test run: [docs/test-results.md](docs/test-results.md).
+Latest full build and test run: [docs/test-results.md](docs/test-results.md). Accessibility notes, checks and open points: [docs/accessibility.md](docs/accessibility.md).
 
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`. It runs `npm ci`, `npm run lint`, `npm run build` (type-check plus production build) and `npm test` on Node 22.
