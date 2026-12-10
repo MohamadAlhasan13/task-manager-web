@@ -1,0 +1,122 @@
+{
+  "desktop-01-login": {
+    "title": "Sign in",
+    "controls": 4,
+    "headings": 1,
+    "issues": []
+  },
+  "desktop-02-register": {
+    "title": "Create account",
+    "controls": 5,
+    "headings": 1,
+    "issues": []
+  },
+  "desktop-03-projects": {
+    "title": "My projects",
+    "controls": 13,
+    "headings": 3,
+    "issues": []
+  },
+  "desktop-04-project-tasks-list": {
+    "title": "Website redesign",
+    "controls": 39,
+    "headings": 2,
+    "issues": []
+  },
+  "desktop-05-project-tasks-board": {
+    "title": "Website redesign",
+    "controls": 67,
+    "headings": 5,
+    "issues": []
+  },
+  "desktop-06-members-panel": {
+    "title": "Website redesign",
+    "controls": 43,
+    "headings": 4,
+    "issues": []
+  },
+  "desktop-07-task-detail": {
+    "title": "Write the README",
+    "controls": 11,
+    "headings": 4,
+    "issues": []
+  },
+  "desktop-08-edit-task": {
+    "title": "Write the README",
+    "controls": 19,
+    "headings": 5,
+    "issues": []
+  },
+  "desktop-09-dashboard": {
+    "title": "Website redesign · Dashboard",
+    "controls": 19,
+    "headings": 3,
+    "issues": []
+  },
+  "desktop-10-profile": {
+    "title": "Profile",
+    "controls": 6,
+    "headings": 2,
+    "issues": []
+  },
+  "mobile-01-login": {
+    "title": "Sign in",
+    "controls": 4,
+    "headings": 1,
+    "issues": []
+  },
+  "mobile-02-register": {
+    "title": "Create account",
+    "controls": 5,
+    "headings": 1,
+    "issues": []
+  },
+  "mobile-03-projects": {
+    "title": "My projects",
+    "controls": 13,
+    "headings": 3,
+    "issues": []
+  },
+  "mobile-04-project-tasks-list": {
+    "title": "Website redesign",
+    "controls": 39,
+    "headings": 2,
+    "issues": []
+  },
+  "mobile-05-project-tasks-board": {
+    "title": "Website redesign",
+    "controls": 67,
+    "headings": 5,
+    "issues": []
+  },
+  "mobile-06-members-panel": {
+    "title": "Website redesign",
+    "controls": 43,
+    "headings": 4,
+    "issues": []
+  },
+  "mobile-07-task-detail": {
+    "title": "Write the README",
+    "controls": 11,
+    "headings": 4,
+    "issues": []
+  },
+  "mobile-08-edit-task": {
+    "title": "Write the README",
+    "controls": 19,
+    "headings": 5,
+    "issues": []
+  },
+  "mobile-09-dashboard": {
+    "title": "Website redesign · Dashboard",
+    "controls": 19,
+    "headings": 3,
+    "issues": []
+  },
+  "mobile-10-profile": {
+    "title": "Profile",
+    "controls": 6,
+    "headings": 2,
+    "issues": []
+  }
+}
