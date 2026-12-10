@@ -4,7 +4,7 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, the Login, Register and Profile screens, the Projects list with the members panel, the project's tasks as a list or a board with filters in the URL, and the task page with edit, delete and comments. The dashboard comes next.
+**Status:** Phase 3 in progress. Done so far: the shared design system (tokens, reusable components, responsive layout), the typed API contract with a mock API, the Login, Register and Profile screens, the Projects list with the members panel, the project's tasks as a list or a board with filters in the URL, the task page with edit, delete and comments, and the project dashboard. All six screens of the spec are built; Phase 3 results and docs come next.
 
 | Phase | Status |
 |---|---|
