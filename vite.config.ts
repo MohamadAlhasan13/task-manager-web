@@ -15,5 +15,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // Screen tests type into forms and wait for several mock requests; give slow CI machines room.
     testTimeout: 15_000,
+    // tokens.test.ts reads the design tokens as text to check their contrast.
+    css: { include: [/styles\/tokens\.css/] },
   },
 })
