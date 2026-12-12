@@ -15,6 +15,7 @@ import type {
   RegisterRequest,
   TaskQuery,
   TaskResponse,
+  UpdateCommentRequest,
   UpdateProjectRequest,
   UpdateTaskRequest,
   UpdateTaskStatusRequest,
@@ -77,4 +78,10 @@ export const commentsApi = {
   list: (taskId: string) => apiRequest<CommentResponse[]>(`/api/tasks/${id(taskId)}/comments`),
   add: (taskId: string, body: CreateCommentRequest) =>
     apiRequest<CommentResponse>(`/api/tasks/${id(taskId)}/comments`, { method: 'POST', json: body }),
+  /** The author only (D-48). */
+  update: (taskId: string, commentId: string, body: UpdateCommentRequest) =>
+    apiRequest<CommentResponse>(`/api/tasks/${id(taskId)}/comments/${id(commentId)}`, { method: 'PATCH', json: body }),
+  /** The author only (D-48). */
+  remove: (taskId: string, commentId: string) =>
+    apiRequest<void>(`/api/tasks/${id(taskId)}/comments/${id(commentId)}`, { method: 'DELETE' }),
 }

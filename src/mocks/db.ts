@@ -50,6 +50,8 @@ export interface CommentRow {
   authorId: string
   body: string
   createdAt: string
+  editedAt: string | null
+  version: number
 }
 
 export interface MockDb {
@@ -215,8 +217,8 @@ export function createSeed(): MockDb {
   )
 
   const comments: CommentRow[] = [
-    { id: '30000000-0000-4000-8000-000000000001', taskId: taskId(1), authorId: alice, body: 'Please include the setup steps.', createdAt: timestamp(3) },
-    { id: '30000000-0000-4000-8000-000000000002', taskId: taskId(1), authorId: bob, body: 'On it, draft by Friday.', createdAt: timestamp(2) },
+    { id: '30000000-0000-4000-8000-000000000001', taskId: taskId(1), authorId: alice, body: 'Please include the setup steps.', createdAt: timestamp(3), editedAt: null, version: 0 },
+    { id: '30000000-0000-4000-8000-000000000002', taskId: taskId(1), authorId: bob, body: 'On it, draft by Friday.', createdAt: timestamp(2), editedAt: null, version: 0 },
   ]
 
   return { users, projects, members, tasks, comments }

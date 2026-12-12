@@ -1,7 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { commentsApi, tasksApi } from '../endpoints'
 import { queryKeys } from '../queryKeys'
-import type { CommentResponse, CreateTaskRequest, TaskQuery, TaskResponse, TaskStatus, UpdateTaskRequest } from '../types'
+import type {
+  CommentResponse,
+  CreateTaskRequest,
+  TaskQuery,
+  TaskResponse,
+  TaskStatus,
+  UpdateCommentRequest,
+  UpdateTaskRequest,
+} from '../types'
 
 /**
  * Data hooks for tasks. A task change refreshes the project's task lists and dashboard, and stores
@@ -110,6 +118,34 @@ export function useAddComment(taskId: string) {
         list ? [...list, comment] : list,
       )
       // Also picks up comments others wrote meanwhile; no need to wait for it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.comments(taskId) })
+    },
+  })
+}
+
+/** The author edits a comment; send the `version` it was loaded with (409 if it changed since). */
+export function useEditComment(taskId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ commentId, ...body }: UpdateCommentRequest & { commentId: string }) =>
+      commentsApi.update(taskId, commentId, body),
+    onSuccess: (edited) => {
+      queryClient.setQueryData(queryKeys.tasks.comments(taskId), (list: CommentResponse[] | undefined) =>
+        list?.map((comment) => (comment.id === edited.id ? edited : comment)),
+      )
+    },
+  })
+}
+
+/** The author deletes a comment. It leaves the list at once; the list is then reloaded. */
+export function useDeleteComment(taskId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (commentId: string) => commentsApi.remove(taskId, commentId),
+    onSuccess: (_nothing, commentId) => {
+      queryClient.setQueryData(queryKeys.tasks.comments(taskId), (list: CommentResponse[] | undefined) =>
+        list?.filter((comment) => comment.id !== commentId),
+      )
       void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.comments(taskId) })
     },
   })
