@@ -40,6 +40,7 @@ export const MSG = {
   projectNotFound: 'Project not found',
   projectArchived: "Project is archived and can't be changed",
   alreadyArchived: 'Project is already archived',
+  notArchived: 'Project is not archived',
   ownerOnly: 'Only the project owner can do this',
   projectChanged: 'This project was changed by someone else. Reload it and try again.',
   noSuchUser: 'No user with this email',
@@ -538,6 +539,20 @@ const projectHandlers = [
         requireNotArchived(requireMember(param(ctx, 'projectId'), me.id), MSG.alreadyArchived),
       )
       access.project.archived = true
+      touch(access.project)
+      return json(toProject(access.project, access.role))
+    }),
+  ),
+
+  // Restore (D-47): 404 not a member, then 409 not archived, then 403 not the owner.
+  http.post(
+    url('/api/projects/:projectId/unarchive'),
+    route((ctx) => {
+      const me = currentUser(ctx.request)
+      const access = requireMember(param(ctx, 'projectId'), me.id)
+      if (!access.project.archived) throw fail(409, MSG.notArchived)
+      requireOwner(access)
+      access.project.archived = false
       touch(access.project)
       return json(toProject(access.project, access.role))
     }),

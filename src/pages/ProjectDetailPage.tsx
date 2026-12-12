@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { describeError } from '../api/errors'
-import { useMembers, useProject } from '../api/hooks/projects'
+import { useMembers, useProject, useUnarchiveProject } from '../api/hooks/projects'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
+import { useToast } from '../components/toast/useToast'
 import { Badge, Button, ButtonLink, EmptyState, PageHeader, Spinner } from '../components/ui'
 import { MembersDialog } from '../features/projects/MembersDialog'
 import { ProjectFormDialog } from '../features/projects/ProjectFormDialog'
 import { ProjectTasks } from '../features/tasks/ProjectTasks'
 
 /**
- * Screen 3: project header (name, owner, members, Members / Dashboard / Edit), then the tasks
+ * Screen 3: project header (name, owner, members, Members / Dashboard / Edit or Restore), then the tasks
  * with their filters, as a list or a board.
  */
 export function ProjectDetailPage() {
@@ -17,6 +18,16 @@ export function ProjectDetailPage() {
   const project = useProject(projectId)
   const members = useMembers(projectId)
   const [open, setOpen] = useState<'members' | 'edit' | null>(null)
+  const unarchive = useUnarchiveProject()
+  const toast = useToast()
+
+  /** Restoring takes nothing away, so it needs no confirmation. */
+  function restore() {
+    unarchive.mutate(projectId, {
+      onSuccess: (restored) => toast.show(`Project “${restored.name}” restored`),
+      onError: (error) => toast.show(describeError(error).message, 'danger'),
+    })
+  }
 
   if (project.isPending) return <Spinner label="Loading project…" showLabel />
   if (project.isError) {
@@ -68,12 +79,20 @@ export function ProjectDetailPage() {
                 Edit
               </Button>
             )}
+            {isOwner && p.archived && (
+              <Button variant="secondary" onClick={restore} loading={unarchive.isPending}>
+                Restore
+              </Button>
+            )}
           </>
         }
       />
 
       {p.archived && (
-        <p className="muted">This project is archived: you can read everything, but nothing can be changed.</p>
+        <p className="muted">
+          This project is archived: you can read everything, but nothing can be changed
+          {isOwner ? ' until you restore it.' : ' unless the owner restores it.'}
+        </p>
       )}
       <ProjectTasks project={p} members={members.data} />
 

@@ -43,6 +43,9 @@ export const projectsApi = {
     apiRequest<ProjectResponse>(`/api/projects/${id(projectId)}`, { method: 'PATCH', json: body }),
   archive: (projectId: string) =>
     apiRequest<ProjectResponse>(`/api/projects/${id(projectId)}/archive`, { method: 'POST' }),
+  /** Restores an archived project so it can be changed again (owner only, D-47). */
+  unarchive: (projectId: string) =>
+    apiRequest<ProjectResponse>(`/api/projects/${id(projectId)}/unarchive`, { method: 'POST' }),
   dashboard: (projectId: string) => apiRequest<DashboardResponse>(`/api/projects/${id(projectId)}/dashboard`),
 }
 

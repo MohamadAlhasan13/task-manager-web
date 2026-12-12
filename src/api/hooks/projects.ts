@@ -63,6 +63,11 @@ export function useArchiveProject() {
   return useMutation({ mutationFn: (projectId: string) => projectsApi.archive(projectId), onSuccess: store })
 }
 
+export function useUnarchiveProject() {
+  const store = useStoreProject()
+  return useMutation({ mutationFn: (projectId: string) => projectsApi.unarchive(projectId), onSuccess: store })
+}
+
 /** Member changes affect the member list, member counts, and (on remove) task assignees. */
 function useRefreshAfterMemberChange(projectId: string) {
   const queryClient = useQueryClient()
