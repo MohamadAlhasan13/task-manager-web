@@ -122,7 +122,7 @@ Every `.env*` file except `.env.example` is git-ignored, so never commit real va
 - The JWT lives in memory, so a page reload signs the user out (V1 requirement).
 - Hidden buttons are only a convenience: every permission is enforced by the backend.
 
-Latest full build and test run: [docs/test-results.md](docs/test-results.md). Accessibility notes, checks and open points: [docs/accessibility.md](docs/accessibility.md).
+Latest full build and test run: [docs/test-results.md](docs/test-results.md). Accessibility notes, checks and open points: [docs/accessibility.md](docs/accessibility.md). Security notes, including what must be done before deployment: [docs/security.md](docs/security.md).
 
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`. It runs `npm ci`, `npm run lint`, `npm run build` (type-check plus production build) and `npm test` on Node 22.
