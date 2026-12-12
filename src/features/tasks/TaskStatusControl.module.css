@@ -1,0 +1,29 @@
+.select {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.select:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Same colours as the status badges; the text always names the status. */
+.TODO {
+  background: var(--tone-neutral-bg);
+  color: var(--tone-neutral-text);
+}
+
+.IN_PROGRESS {
+  background: var(--tone-info-bg);
+  color: var(--tone-info-text);
+}
+
+.DONE {
+  background: var(--tone-success-bg);
+  color: var(--tone-success-text);
+}

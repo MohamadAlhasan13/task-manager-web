@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react'
+import { msw } from 'msw/vite'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // msw(): serves the mock API's service worker in development (see src/mocks/browser.ts).
+  plugins: [react(), msw()],
   server: {
     port: 5173,
     strictPort: true, // the backend's CORS allows exactly this origin
@@ -11,5 +13,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Screen tests type into forms and wait for several mock requests; give slow CI machines room.
+    testTimeout: 15_000,
+    // tokens.test.ts reads the design tokens as text to check their contrast.
+    css: { include: [/styles\/tokens\.css/] },
   },
 })

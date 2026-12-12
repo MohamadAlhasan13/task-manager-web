@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { tokenStore } from '../api/tokenStore'
-import { AuthContext, type AuthState } from './authContext'
+import { AuthContext, type AuthState, type SignOutReason } from './authContext'
 
 /**
  * Keeps the JWT in memory only (spec section 11): it is never written to
@@ -12,15 +12,19 @@ import { AuthContext, type AuthState } from './authContext'
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null)
+  const [signOutReason, setSignOutReason] = useState<SignOutReason | null>(null)
 
   const signIn = useCallback((newToken: string) => {
     tokenStore.set(newToken)
     setToken(newToken)
+    setSignOutReason(null)
   }, [])
 
-  const signOut = useCallback(() => {
+  // Only the literal 'expired' counts, so `onClick={signOut}` (which passes an event) is a normal logout.
+  const signOut = useCallback((reason?: SignOutReason) => {
     tokenStore.set(null)
     setToken(null)
+    setSignOutReason(reason === 'expired' ? 'expired' : 'user')
   }, [])
 
   // Never leave a token behind once the provider is gone. (No reset on mount: child
@@ -28,8 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => tokenStore.set(null), [])
 
   const value = useMemo<AuthState>(
-    () => ({ token, isAuthenticated: token !== null, signIn, signOut }),
-    [token, signIn, signOut],
+    () => ({ token, isAuthenticated: token !== null, signOutReason, signIn, signOut }),
+    [token, signOutReason, signIn, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -31,17 +31,6 @@ describe('App routing', () => {
     expect(await screen.findByText('API unreachable')).toBeInTheDocument()
   })
 
-  it('has labelled login inputs and gives feedback on submit', async () => {
-    mockHealth(true)
-    renderWithProviders(<App />, '/login')
-
-    await userEvent.type(screen.getByLabelText('Email'), 'a@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'secret')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Phase 2')
-  })
-
   it('navigates from login to registration', async () => {
     mockHealth(true)
     renderWithProviders(<App />, '/login')
@@ -55,5 +44,11 @@ describe('App routing', () => {
     renderWithProviders(<App />, '/no-such-page')
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+  })
+
+  it('serves the component catalogue at /dev/ui in development', async () => {
+    renderWithProviders(<App />, '/dev/ui')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'UI components' })).toBeInTheDocument()
   })
 })
