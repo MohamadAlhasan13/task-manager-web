@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -35,6 +35,11 @@ jobs:
 
       - name: Type-check and build
         run: npm run build
+
+      # The mock API accepts made-up tokens and ships seed accounts with a known password, so it
+      # must never reach production. Fails if MSW's worker or any mock marker is in dist/.
+      - name: Check the mock API is not in the production build
+        run: npm run check:no-mock
 
       - name: Test
         run: npm test
