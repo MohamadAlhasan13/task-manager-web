@@ -76,7 +76,7 @@ Every page is built from the same pieces, so spacing, colours and behaviour stay
 | `/dev/ui` | Component catalogue | Development only |
 
 ## API contract and mock API
-Phase 3 builds the screens against the backend's API contract (`task-manager-api/docs/design/05-api-outline.md`), without the backend running. Phase 4 connects the real API.
+Phase 3 built the screens against the backend's API contract (`task-manager-api/docs/design/05-api-outline.md`), without the backend running. Phase 4 connects the real API (see [Running against the real API](#running-against-the-real-api)).
 
 - **Contract:** `src/api/types.ts` and `src/api/endpoints.ts` mirror every endpoint, including `version` for optimistic locking and the zero-based `PageResponse`. Screens never build URLs themselves.
 - **Mock API:** in development, [MSW](https://mswjs.io) answers every `/api` request inside the browser. Its handlers (`src/mocks/handlers.ts`) follow the backend's rules, in the same order and with the same messages:
@@ -87,7 +87,7 @@ Phase 3 builds the screens against the backend's API contract (`task-manager-api
   - 409 for a stale `version`.
   - 429 after 20 login or register attempts in a minute.
 - **Contract tests:** `src/mocks/mockApi.test.ts` pins these rules. Every component test runs against the same mock.
-- **Seed accounts** (mock only, password `password123` for all):
+- **Seed accounts** (password `password123` for all). The mock starts with them; for the real backend, `npm run seed:demo` creates the same accounts and projects:
 
 | Email | Role in the seed data |
 |---|---|
@@ -104,14 +104,32 @@ Phase 3 builds the screens against the backend's API contract (`task-manager-api
 ## Running locally
 1. Install dependencies: `npm install`
 2. Start the dev server: `npm run dev`, then open http://localhost:5173. The mock API answers, so no backend is needed. The login page shows **Mock API (development data)**.
-3. To use the real backend instead, start `task-manager-api`, then copy `.env.example` to `.env.local` and set `VITE_API_MOCK=false`. Also set `VITE_API_URL` if the API isn't on `http://localhost:8080`. The login page then shows **API connected** when it can reach `GET /api/health`.
+3. To use the real backend instead, see the next section.
 
-Every `.env*` file except `.env.example` is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings: CI checks every build with `npm run check:no-mock` ([scripts/check-no-mock.mjs](scripts/check-no-mock.mjs)), which fails if MSW's worker, the mock's token prefix or any seed account is in `dist/`.
+## Running against the real API
+The whole stack on one machine: PostgreSQL in Docker, the Spring Boot API, and this dev server talking to it.
+
+1. **Database and API** (in `task-manager-api`, see its README): start Docker Desktop, then
+   ```
+   docker compose up -d
+   ./mvnw spring-boot:run
+   ```
+   The API listens on `http://localhost:8080`. If that port is taken, start it on another one (PowerShell: `$env:PORT=8081; ./mvnw spring-boot:run`).
+2. **API address:** if the API isn't on port 8080, copy `.env.example` to `.env.local` and set `VITE_API_URL`, for example `VITE_API_URL=http://localhost:8081`.
+3. **Demo data** (optional): `npm run seed:demo` creates the three seed accounts above, the four projects, the Website tasks and two comments, all through the API. Pass the address if it isn't 8081: `npm run seed:demo -- http://localhost:8080`. Running it again changes nothing. It only accepts a backend on this machine, so the demo password can't reach a shared database. To start over, run `docker compose down -v` in `task-manager-api` and start the API again.
+4. **Frontend:** `npm run dev:api`, then open http://localhost:5173. This mode (`.env.api`) turns the mock off. The login page shows **API connected** when it reaches `GET /api/health` (hover it for the address), or **API unreachable**.
+
+The API allows the dev server's origin (`http://localhost:5173`) by default (`FRONTEND_ORIGIN`). A token lasts 60 minutes and lives in memory only, so a page reload asks you to sign in again.
+
+Every `.env*` file except `.env.example` and `.env.api` (one non-secret switch) is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings: CI checks every build with `npm run check:no-mock` ([scripts/check-no-mock.mjs](scripts/check-no-mock.mjs)), which fails if MSW's worker, the mock's token prefix or any seed account is in `dist/`.
 
 ## Scripts
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server on port 5173 (the backend's CORS allows this origin) |
+| `npm run dev:api` | Same, against the real backend instead of the mock |
+| `npm run seed:demo` | Demo accounts and projects in a local backend, through its API |
+| `npm run check:no-mock` | Fails if mock API code is in `dist/` (run after `build`) |
 | `npm run build` | Type-check and production build |
 | `npm run lint` | oxlint |
 | `npm test` | Run component tests once |
