@@ -25,7 +25,7 @@ import { db, todayUtc, type ProjectRow, type TaskRow, type UserRow } from './db'
  * before Phase 4 connects the real API:
  *  - 401 without a valid token; 404 when the item is missing or the user isn't a member;
  *    then 409 when the project is archived; then 403 for owner-only actions.
- *  - 400 with fieldErrors for invalid bodies; 409 for a stale `version` (optimistic locking).
+ *  - 400 with fieldErrors for invalid bodies (a missing `version` too, D-44); 409 for a stale `version`.
  *  - 429 after too many login/register attempts in one minute.
  */
 
@@ -216,12 +216,16 @@ class Validator {
     if (typeof value === 'string' && value.trim() === '') this.add(field, 'must not be blank')
   }
 
-  version(body: Body): number | undefined {
+  /** Required on every change (backend D-44), so no request can skip the stale-version check. */
+  version(body: Body): number {
     const value = body.version
-    if (value === undefined || value === null) return undefined
+    if (value === undefined || value === null) {
+      this.add('version', 'must not be null')
+      return -1
+    }
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
       this.add('version', 'must be greater than or equal to 0')
-      return undefined
+      return -1
     }
     return value
   }
@@ -511,7 +515,7 @@ const projectHandlers = [
       v.check()
       const access = requireOwner(requireNotArchived(requireMember(param(ctx, 'projectId'), me.id)))
       const { project } = access
-      if (version !== undefined && version !== project.version) throw fail(409, MSG.projectChanged)
+      if (version !== project.version) throw fail(409, MSG.projectChanged)
       let changed = false
       if (typeof name === 'string' && name.trim() !== project.name) {
         project.name = name.trim()
@@ -712,7 +716,7 @@ const taskHandlers = [
       v.check()
       const { task, access } = loadTask(param(ctx, 'taskId'), me.id)
       requireOwner(requireNotArchived(access))
-      if (version !== undefined && version !== task.version) throw fail(409, MSG.taskChanged)
+      if (version !== task.version) throw fail(409, MSG.taskChanged)
 
       // A field left out stays; null clears description, assigneeId or dueDate.
       const next = { ...task }
@@ -758,7 +762,7 @@ const taskHandlers = [
       const { task, access } = loadTask(param(ctx, 'taskId'), me.id)
       requireNotArchived(access)
       if (access.role !== 'OWNER' && task.assigneeId !== me.id) throw fail(403, MSG.ownerOrAssignee)
-      if (version !== undefined && version !== task.version) throw fail(409, MSG.taskChanged)
+      if (version !== task.version) throw fail(409, MSG.taskChanged)
       if (task.status !== status) {
         task.status = status
         touch(task)
