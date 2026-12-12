@@ -120,8 +120,8 @@ describe('projects and access rules', () => {
   it('checks in the backend order: 404 member, then 409 archived, then 403 owner', async () => {
     signInAs(bob)
 
-    const archived = await apiError(projectsApi.update(intranet, { name: 'X' }))
-    const notOwner = await apiError(projectsApi.update(website, { name: 'X' }))
+    const archived = await apiError(projectsApi.update(intranet, { name: 'X', version: 0 }))
+    const notOwner = await apiError(projectsApi.update(website, { name: 'X', version: 0 }))
 
     expect([archived.status, archived.message]).toEqual([409, MSG.projectArchived])
     expect([notOwner.status, notOwner.message]).toEqual([403, MSG.ownerOnly])
@@ -274,7 +274,7 @@ describe('tasks', () => {
 
     expect(after).toMatchObject({ title: before.title, priority: before.priority, dueDate: null, assignee: null })
     expect(after.version).toBe(before.version + 1)
-    expect((await apiError(tasksApi.update(README_TASK, { title: null as never }))).message).toBe("title can't be null")
+    expect((await apiError(tasksApi.update(README_TASK, { title: null as never, version: after.version }))).message).toBe("title can't be null")
   })
 
   it('rejects a stale task version on edit and on status change', async () => {
@@ -290,17 +290,33 @@ describe('tasks', () => {
       expect(error.message).toBe(MSG.taskChanged)
       expect(isStaleVersionError(error)).toBe(true)
     }
-    // Without a version, the last write wins (the field is optional).
-    await expect(tasksApi.changeStatus(README_TASK, { status: 'DONE' })).resolves.toMatchObject({ status: 'DONE' })
+  })
+
+  it('requires the version on every change, so no request can skip the stale check (D-44)', async () => {
+    signInAs(alice)
+    const before = await tasksApi.get(README_TASK)
+    const missing = [
+      await apiError(tasksApi.update(README_TASK, { title: 'Overwrite' } as never)),
+      await apiError(tasksApi.changeStatus(README_TASK, { status: 'DONE' } as never)),
+      await apiError(projectsApi.update(website, { name: 'Overwrite' } as never)),
+    ]
+
+    for (const error of missing) {
+      expect(error.status).toBe(400)
+      expect(error.body?.fieldErrors).toEqual({ version: 'must not be null' })
+    }
+    expect(await tasksApi.get(README_TASK)).toEqual(before)
+    expect((await projectsApi.get(website)).name).toBe('Website redesign')
   })
 
   it('lets the assignee change status, but not other members', async () => {
     signInAs(bob)
 
-    await expect(tasksApi.changeStatus(README_TASK, { status: 'DONE' })).resolves.toMatchObject({ status: 'DONE', overdue: false })
-    const error = await apiError(tasksApi.changeStatus(HOME_PAGE_TASK, { status: 'DONE' }))
+    const { version } = await tasksApi.get(README_TASK)
+    await expect(tasksApi.changeStatus(README_TASK, { status: 'DONE', version })).resolves.toMatchObject({ status: 'DONE', overdue: false })
+    const error = await apiError(tasksApi.changeStatus(HOME_PAGE_TASK, { status: 'DONE', version: 0 }))
     expect([error.status, error.message]).toEqual([403, MSG.ownerOrAssignee])
-    expect((await apiError(tasksApi.update(README_TASK, { title: 'Mine now' }))).status).toBe(403)
+    expect((await apiError(tasksApi.update(README_TASK, { title: 'Mine now', version }))).status).toBe(403)
   })
 
   it('deletes a task with its comments; tasks in archived projects cannot be deleted', async () => {
