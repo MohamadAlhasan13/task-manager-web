@@ -61,7 +61,7 @@ describe('Task page', () => {
     renderTask(alice, 'Export old documents')
 
     await screen.findByRole('heading', { level: 1, name: 'Export old documents' })
-    expect(await screen.findByText('This project is archived, so no new comments can be added.')).toBeInTheDocument()
+    expect(await screen.findByText('This project is archived, so comments can’t be added, edited or deleted.')).toBeInTheDocument()
     await waitFor(() => expect(detail('Status')).toHaveTextContent('Done'))
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
@@ -94,6 +94,88 @@ describe('Comments', () => {
     expect(items[2]).toHaveTextContent(/^Bob Member · .*First line\s*Second line$/)
     expect(within(items[2]).getByText(/First line/).textContent).toBe('First line\nSecond line')
     expect(field).toHaveValue('')
+  })
+
+  const commentItem = (text: RegExp) =>
+    within(screen.getByRole('list', { name: 'Comments' }))
+      .getAllByRole('listitem')
+      .find((item) => text.test(item.textContent ?? '')) as HTMLElement
+
+  it('offers Edit and Delete only on my own comments', async () => {
+    renderTask(bob, 'Write the README')
+    await screen.findByRole('list', { name: 'Comments' })
+
+    expect(within(commentItem(/Please include/)).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(commentItem(/On it/)).getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit', 'Delete'])
+  })
+
+  it('edits my comment in place and marks it edited', async () => {
+    renderTask(bob, 'Write the README')
+    await screen.findByRole('list', { name: 'Comments' })
+    await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment from / }))
+
+    const field = screen.getByLabelText('Edit comment')
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('On it, draft by Friday.')
+    await userEvent.clear(field)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(field).toHaveAccessibleDescription('This field is required')
+
+    await userEvent.type(field, 'On it, draft by Thursday.')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByLabelText('Edit comment')).not.toBeInTheDocument())
+    expect(commentItem(/Thursday/)).toHaveTextContent(/^Bob Member · .* · editedEditDeleteOn it, draft by Thursday\.$/)
+    expect(db.comments.find((c) => c.body === 'On it, draft by Thursday.')?.version).toBe(1)
+  })
+
+  it('cancels an edit without saving', async () => {
+    renderTask(bob, 'Write the README')
+    await screen.findByRole('list', { name: 'Comments' })
+    await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment/ }))
+    await userEvent.type(screen.getByLabelText('Edit comment'), ' Maybe.')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByLabelText('Edit comment')).not.toBeInTheDocument()
+    expect(commentItem(/On it/)).toHaveTextContent(/On it, draft by Friday\.$/)
+    expect(commentItem(/On it/)).not.toHaveTextContent('edited')
+  })
+
+  it('refuses an edit made from an old copy and offers Reload', async () => {
+    renderTask(bob, 'Write the README')
+    await screen.findByRole('list', { name: 'Comments' })
+    await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment/ }))
+    // Meanwhile the same comment is edited in another window.
+    const row = db.comments.find((c) => c.body === 'On it, draft by Friday.')!
+    Object.assign(row, { body: 'Edited elsewhere', version: 1, editedAt: new Date().toISOString() })
+
+    const field = screen.getByLabelText('Edit comment')
+    await userEvent.clear(field)
+    await userEvent.type(field, 'My older edit')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Changed since you opened it')
+    expect(row.body).toBe('Edited elsewhere')
+    await userEvent.click(within(alert).getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    // Saving again now uses the reloaded version.
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(row.body).toBe('My older edit'))
+  })
+
+  it('asks before deleting my comment, then removes it', async () => {
+    renderTask(bob, 'Write the README')
+    await screen.findByRole('list', { name: 'Comments' })
+    await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Delete your comment/ }))
+
+    const confirm = screen.getByRole('dialog', { name: 'Delete comment?' })
+    expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete comment' }))
+
+    expect(await screen.findByRole('heading', { name: 'Comments (1)' })).toBeInTheDocument()
+    expect(screen.queryByText('On it, draft by Friday.')).not.toBeInTheDocument()
+    expect(toasts()).toHaveTextContent('Comment deleted')
   })
 })
 

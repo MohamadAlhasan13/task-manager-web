@@ -23,11 +23,16 @@ export interface ErrorInfo {
   fieldErrors: Record<string, string>
 }
 
-/** The backend's optimistic-locking 409 messages all contain this (D-43). */
-const STALE_VERSION_TEXT = 'changed by someone else'
+/**
+ * The backend's optimistic-locking 409 messages all contain one of these (D-43). Comments can only
+ * be changed by their author, so theirs says "changed since you opened it" instead (D-48).
+ */
+const STALE_VERSION_TEXTS = ['changed by someone else', 'changed since you opened it']
 
 export function isStaleVersionError(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 409 && (error.body?.message ?? '').includes(STALE_VERSION_TEXT)
+  if (!(error instanceof ApiError) || error.status !== 409) return false
+  const message = error.body?.message ?? ''
+  return STALE_VERSION_TEXTS.some((text) => message.includes(text))
 }
 
 export function fieldErrorsOf(error: unknown): Record<string, string> {
@@ -75,7 +80,12 @@ export function describeError(error: unknown): ErrorInfo {
         fieldErrors,
       }
     case isStaleVersionError(error):
-      return { kind: 'staleVersion', title: 'Changed by someone else', message: serverMessage ?? '', fieldErrors }
+      return {
+        kind: 'staleVersion',
+        title: serverMessage?.includes('since you opened it') ? 'Changed since you opened it' : 'Changed by someone else',
+        message: serverMessage ?? '',
+        fieldErrors,
+      }
     case error.status === 409:
       return { kind: 'conflict', title: 'Can’t do that', message: serverMessage ?? 'This conflicts with the current state.', fieldErrors }
     case error.status === 429: {

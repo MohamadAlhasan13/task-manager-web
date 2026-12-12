@@ -127,7 +127,7 @@ export function TaskDetailPage() {
           {t.description ? <p className={styles.description}>{t.description}</p> : <p className="muted">No description.</p>}
         </Card>
 
-        <TaskComments taskId={t.id} canComment={p ? !p.archived : false} />
+        <TaskComments taskId={t.id} canComment={p ? !p.archived : false} myId={me.data?.id} />
       </div>
 
       {canManage && (

@@ -362,6 +362,45 @@ describe('comments and dashboard', () => {
     expect((await apiError(commentsApi.add(README_TASK, { body: '   ' }))).body?.fieldErrors).toEqual({ body: 'must not be blank' })
   })
 
+  it('lets only the author edit and delete a comment, with the version (D-48)', async () => {
+    signInAs(bob)
+    const mine = (await commentsApi.list(README_TASK)).find((c) => c.author.id === bob)!
+    const alices = (await commentsApi.list(README_TASK)).find((c) => c.author.id === alice)!
+    expect(mine).toMatchObject({ editedAt: null, version: 0 })
+
+    const edited = await commentsApi.update(README_TASK, mine.id, { body: ' Better ', version: 0 })
+    expect(edited).toMatchObject({ body: 'Better', version: 1 })
+    expect(edited.editedAt).toEqual(expect.any(String))
+
+    const stale = await apiError(commentsApi.update(README_TASK, mine.id, { body: 'Old', version: 0 }))
+    expect([stale.status, stale.message]).toEqual([409, MSG.commentChanged])
+    expect(isStaleVersionError(stale)).toBe(true)
+    const noVersion = await apiError(commentsApi.update(README_TASK, mine.id, { body: 'X' } as never))
+    expect(noVersion.body?.fieldErrors).toEqual({ version: 'must not be null' })
+
+    // Not the author: 403 (the owner too); an outsider 404; a comment of another task 404.
+    const notMine = await apiError(commentsApi.remove(README_TASK, alices.id))
+    expect([notMine.status, notMine.message]).toEqual([403, MSG.authorOnly])
+    signInAs(alice)
+    expect((await apiError(commentsApi.update(README_TASK, mine.id, { body: 'X', version: 1 }))).status).toBe(403)
+    signInAs(carol)
+    expect((await apiError(commentsApi.remove(README_TASK, mine.id))).message).toBe(MSG.taskNotFound)
+    signInAs(bob)
+    expect((await apiError(commentsApi.remove(HOME_PAGE_TASK, mine.id))).message).toBe(MSG.commentNotFound)
+
+    await commentsApi.remove(README_TASK, mine.id)
+    expect((await commentsApi.list(README_TASK)).map((c) => c.id)).toEqual([alices.id])
+  })
+
+  it('keeps comments of an archived project as they are', async () => {
+    signInAs(alice)
+    const [comment] = await commentsApi.list(README_TASK)
+    await projectsApi.archive(website)
+
+    expect((await apiError(commentsApi.update(README_TASK, comment.id, { body: 'X', version: 0 }))).message).toBe(MSG.projectArchived)
+    expect((await apiError(commentsApi.remove(README_TASK, comment.id))).status).toBe(409)
+  })
+
   it('counts every status, lists overdue tasks oldest first and my open tasks', async () => {
     signInAs(bob)
 
