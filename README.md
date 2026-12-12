@@ -106,7 +106,7 @@ Phase 3 builds the screens against the backend's API contract (`task-manager-api
 2. Start the dev server: `npm run dev`, then open http://localhost:5173. The mock API answers, so no backend is needed. The login page shows **Mock API (development data)**.
 3. To use the real backend instead, start `task-manager-api`, then copy `.env.example` to `.env.local` and set `VITE_API_MOCK=false`. Also set `VITE_API_URL` if the API isn't on `http://localhost:8080`. The login page then shows **API connected** when it can reach `GET /api/health`.
 
-Every `.env*` file except `.env.example` is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings.
+Every `.env*` file except `.env.example` is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings: CI checks every build with `npm run check:no-mock` ([scripts/check-no-mock.mjs](scripts/check-no-mock.mjs)), which fails if MSW's worker, the mock's token prefix or any seed account is in `dist/`.
 
 ## Scripts
 | Command | What it does |
