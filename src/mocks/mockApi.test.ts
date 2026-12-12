@@ -151,6 +151,25 @@ describe('projects and access rules', () => {
     await expect(tasksApi.list(website)).resolves.toMatchObject({ totalElements: 25 })
     expect((await apiError(commentsApi.add(README_TASK, { body: 'hi' }))).status).toBe(409)
   })
+
+  it('restores an archived project for its owner only, in the backend order (D-47)', async () => {
+    signInAs(carol)
+    expect((await apiError(projectsApi.unarchive(intranet))).status).toBe(404)
+    signInAs(bob)
+    const member = await apiError(projectsApi.unarchive(intranet))
+    expect([member.status, member.message]).toEqual([403, MSG.ownerOnly])
+
+    signInAs(alice)
+    const before = await projectsApi.get(intranet)
+    const restored = await projectsApi.unarchive(intranet)
+    expect(restored).toMatchObject({ archived: false, version: before.version + 1 })
+    const again = await apiError(projectsApi.unarchive(intranet))
+    expect([again.status, again.message]).toEqual([409, MSG.notArchived])
+    // It can be changed again.
+    await expect(projectsApi.update(intranet, { name: 'Intranet v2', version: restored.version })).resolves.toMatchObject({
+      name: 'Intranet v2',
+    })
+  })
 })
 
 describe('members', () => {

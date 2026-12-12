@@ -91,7 +91,7 @@ Phase 3 builds the screens against the backend's API contract (`task-manager-api
 
 | Email | Role in the seed data |
 |---|---|
-| `alice@example.com` | Owner of "Website redesign" (25 tasks) and the archived "Old intranet"; member of "Mobile app" |
+| `alice@example.com` | Owner of "Website redesign" (25 tasks) and the archived "Old intranet" (she can restore it); member of "Mobile app" |
 | `bob@example.com` | Member of "Website redesign"; owner of "Mobile app" |
 | `carol@example.com` | Outsider: owns only "Carol's notes", gets 404 for the others |
 

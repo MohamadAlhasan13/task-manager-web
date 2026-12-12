@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { describeError } from '../api/errors'
-import { useArchiveProject, useProjects } from '../api/hooks/projects'
+import { useArchiveProject, useProjects, useUnarchiveProject } from '../api/hooks/projects'
 import type { ProjectSummary } from '../api/types'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { useToast } from '../components/toast/useToast'
@@ -12,14 +12,16 @@ import styles from './ProjectsPage.module.css'
 type DialogState = { kind: 'create' } | { kind: 'edit'; projectId: string } | { kind: 'archive'; project: ProjectSummary } | null
 
 /**
- * Screen 2: my projects as cards. Edit and Archive are shown only to the owner of an active project
- * (the API enforces the same rule). "Show archived" is kept in the URL so it survives Back.
+ * Screen 2: my projects as cards. Edit and Archive are shown only to the owner of an active project,
+ * Restore only to the owner of an archived one (the API enforces the same rules). "Show archived" is
+ * kept in the URL so it survives Back.
  */
 export function ProjectsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const showArchived = searchParams.get('archived') === 'show'
   const projects = useProjects(showArchived)
   const archive = useArchiveProject()
+  const unarchive = useUnarchiveProject()
   const toast = useToast()
   const [dialog, setDialog] = useState<DialogState>(null)
 
@@ -44,6 +46,14 @@ export function ProjectsPage() {
         toast.show(describeError(error).message, 'danger')
         setDialog(null)
       },
+    })
+  }
+
+  /** Restoring takes nothing away, so it needs no confirmation. */
+  function restore(project: ProjectSummary) {
+    unarchive.mutate(project.id, {
+      onSuccess: () => toast.show(`Project “${project.name}” restored`),
+      onError: (error) => toast.show(describeError(error).message, 'danger'),
     })
   }
 
@@ -82,6 +92,8 @@ export function ProjectsPage() {
                 project={project}
                 onEdit={() => setDialog({ kind: 'edit', projectId: project.id })}
                 onArchive={() => setDialog({ kind: 'archive', project })}
+                onRestore={() => restore(project)}
+                restoring={unarchive.isPending && unarchive.variables === project.id}
               />
             </li>
           ))}
@@ -98,7 +110,7 @@ export function ProjectsPage() {
         title="Archive project?"
         message={
           dialog?.kind === 'archive'
-            ? `Archive “${dialog.project.name}”? Members can still open it and read its tasks, but nobody can change it any more. This can’t be undone in this version.`
+            ? `Archive “${dialog.project.name}”? Members can still open it and read its tasks, but nobody can change it until you restore it.`
             : ''
         }
         confirmLabel="Archive project"
@@ -114,10 +126,13 @@ interface ProjectCardProps {
   project: ProjectSummary
   onEdit: () => void
   onArchive: () => void
+  onRestore: () => void
+  restoring: boolean
 }
 
-function ProjectCard({ project, onEdit, onArchive }: ProjectCardProps) {
-  const canChange = project.myRole === 'OWNER' && !project.archived
+function ProjectCard({ project, onEdit, onArchive, onRestore, restoring }: ProjectCardProps) {
+  const isOwner = project.myRole === 'OWNER'
+  const canChange = isOwner && !project.archived
   const members = `${project.memberCount} ${project.memberCount === 1 ? 'member' : 'members'}`
 
   return (
@@ -140,6 +155,11 @@ function ProjectCard({ project, onEdit, onArchive }: ProjectCardProps) {
               Archive
             </Button>
           </>
+        )}
+        {isOwner && project.archived && (
+          <Button variant="secondary" size="sm" onClick={onRestore} loading={restoring} aria-label={`Restore ${project.name}`}>
+            Restore
+          </Button>
         )}
       </div>
     </Card>
