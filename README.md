@@ -159,9 +159,9 @@ Latest full build and test run: [docs/test-results.md](docs/test-results.md). Ac
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`, with two jobs:
 - **Lint, build and test:** `npm ci`, a production dependency audit, `npm run lint`, `npm run build` (type-check plus production build), the no-mock check and `npm test`, on Node 22.
-- **End-to-end tests (real API):** starts a throwaway PostgreSQL, builds and starts [task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api) from the matching branch (`develop` for develop and pull requests into it, `main` for main), then runs `npm run e2e`, axe-core checks included. On failure it uploads the Playwright report, traces and the API log as the `e2e-report` artifact. It never touches Supabase and needs no secrets.
+- **End-to-end tests (real API):** starts a throwaway PostgreSQL, builds and starts [task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api) (its `develop` for every pull request, including a release PR into main, since that ships with the API's own develop → main PR; the same branch name for a push), then runs `npm run e2e`, axe-core checks included. On failure it uploads the Playwright report, traces and the API log as the `e2e-report` artifact. It never touches Supabase and needs no secrets.
 
 ## Git workflow
-- `main` holds released phases. Never push or merge into it directly; the team lead merges `develop` → `main` after approval.
+- `main` holds released phases. Never push or merge into it directly; the team lead merges `develop` → `main` after approval. Merge the API's release PR before this one, so the push to `main` is tested against the API's `main` with the same changes.
 - Branch protection (enabled 2026-12-09, team lead review): `main` and `develop` accept changes only through pull requests with green CI. `main` also needs one approving review. Force-pushes and branch deletion are blocked, and the rules apply to admins too.
 - `develop` is the integration branch. Every feature or fix gets its own branch from `develop` (`feature/...`, `fix/...`, `test/...`, `ci/...`), and a PR back into `develop` after review and a green CI run.

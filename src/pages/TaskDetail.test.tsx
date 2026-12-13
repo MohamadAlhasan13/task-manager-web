@@ -101,9 +101,18 @@ describe('Comments', () => {
       .getAllByRole('listitem')
       .find((item) => text.test(item.textContent ?? '')) as HTMLElement
 
+  /**
+   * Bob's comment shows its Edit button only once both the comments and the signed-in user have
+   * loaded, in either order. Waiting for the list alone raced on slow CI machines.
+   */
+  async function bobsCommentsReady() {
+    await screen.findByRole('list', { name: 'Comments' })
+    await screen.findByRole('button', { name: /^Edit your comment/ })
+  }
+
   it('offers Edit and Delete only on my own comments', async () => {
     renderTask(bob, 'Write the README')
-    await screen.findByRole('list', { name: 'Comments' })
+    await bobsCommentsReady()
 
     expect(within(commentItem(/Please include/)).queryByRole('button')).not.toBeInTheDocument()
     expect(within(commentItem(/On it/)).getAllByRole('button').map((b) => b.textContent)).toEqual(['Edit', 'Delete'])
@@ -111,7 +120,7 @@ describe('Comments', () => {
 
   it('edits my comment in place and marks it edited', async () => {
     renderTask(bob, 'Write the README')
-    await screen.findByRole('list', { name: 'Comments' })
+    await bobsCommentsReady()
     await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment from / }))
 
     const field = screen.getByLabelText('Edit comment')
@@ -131,7 +140,7 @@ describe('Comments', () => {
 
   it('cancels an edit without saving', async () => {
     renderTask(bob, 'Write the README')
-    await screen.findByRole('list', { name: 'Comments' })
+    await bobsCommentsReady()
     await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment/ }))
     await userEvent.type(screen.getByLabelText('Edit comment'), ' Maybe.')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -143,7 +152,7 @@ describe('Comments', () => {
 
   it('refuses an edit made from an old copy and offers Reload', async () => {
     renderTask(bob, 'Write the README')
-    await screen.findByRole('list', { name: 'Comments' })
+    await bobsCommentsReady()
     await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Edit your comment/ }))
     // Meanwhile the same comment is edited in another window.
     const row = db.comments.find((c) => c.body === 'On it, draft by Friday.')!
@@ -166,7 +175,7 @@ describe('Comments', () => {
 
   it('asks before deleting my comment, then removes it', async () => {
     renderTask(bob, 'Write the README')
-    await screen.findByRole('list', { name: 'Comments' })
+    await bobsCommentsReady()
     await userEvent.click(within(commentItem(/On it/)).getByRole('button', { name: /^Delete your comment/ }))
 
     const confirm = screen.getByRole('dialog', { name: 'Delete comment?' })
