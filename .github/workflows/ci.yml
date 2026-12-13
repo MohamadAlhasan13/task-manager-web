@@ -53,8 +53,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The Playwright tests (e2e/) against the real Spring Boot API and a throwaway PostgreSQL
-    # service container, built from task-manager-api at the matching branch: develop for develop
-    # and pull requests into it, main for main. Never connects to Supabase; no secrets needed.
+    # service container, built from task-manager-api. Never connects to Supabase; no secrets needed.
+    # Which API branch: every pull request uses the API's develop, because a release PR into main
+    # ships together with the API's own develop -> main PR, and the API's main doesn't have those
+    # changes until that one is merged. A push uses the same branch name (develop, or main once
+    # both release PRs are merged; merge the API's first).
     services:
       postgres:
         image: postgres:17-alpine
@@ -74,7 +77,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: MohamadAlhasan13/task-manager-api
-          ref: ${{ github.base_ref || github.ref_name }}
+          ref: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}
           path: api
 
       - name: Set up JDK 21
