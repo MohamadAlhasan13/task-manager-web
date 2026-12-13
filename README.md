@@ -152,7 +152,7 @@ Every `.env*` file except `.env.example` and `.env.api` (one non-secret switch) 
 ## Security notes
 - The browser only talks to the Spring Boot API. Never put database credentials or Supabase keys here.
 - The JWT lives in memory, so a page reload signs the user out (V1 requirement).
-- Hidden buttons are only a convenience: every permission is enforced by the backend.
+- Hidden buttons are only a convenience: every permission is enforced by the backend. Who may do what, on every endpoint and screen: [permissions table](https://github.com/MohamadAlhasan13/task-manager-api/blob/develop/docs/design/10-permissions.md) (in task-manager-api).
 
 Latest full build and test run: [docs/test-results.md](docs/test-results.md). Accessibility notes, checks and open points: [docs/accessibility.md](docs/accessibility.md). Security notes, including what must be done before deployment: [docs/security.md](docs/security.md).
 
