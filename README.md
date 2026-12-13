@@ -4,14 +4,14 @@
 
 React frontend for the Task Management System training project.
 
-**Status:** Phase 3 done, waiting for the team lead's review. All six screens of the spec are built from one shared design system, against the backend's API contract, and tested against a mock of that API: 206 tests, WCAG AA checks on every screen, desktop and phone layouts. Results: [docs/test-results.md](docs/test-results.md) · Accessibility: [docs/accessibility.md](docs/accessibility.md).
+**Status:** Phase 4 (integration) done, waiting for the team lead's review. The six screens run against the real Spring Boot API and PostgreSQL: 226 unit and screen tests, 11 end-to-end tests against the real API in CI, and axe-core accessibility checks with no violations. Results: [docs/test-results.md](docs/test-results.md) · Accessibility: [docs/accessibility.md](docs/accessibility.md) · Permissions: [table](https://github.com/MohamadAlhasan13/task-manager-api/blob/develop/docs/design/10-permissions.md).
 
 | Phase | Status |
 |---|---|
 | 1. Planning (design documents, starter projects) | ✅ Approved |
 | 2. Backend ([task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api)) | ✅ Approved |
-| 3. Frontend: the screens, built against the backend API contract | ✅ Done, waiting for review |
-| 4. Integration: connect the screens to the API, end-to-end tests | Planned |
+| 3. Frontend: the screens, built against the backend API contract | ✅ Approved (review notes done) |
+| 4. Integration: connect the screens to the API, end-to-end tests | ✅ Done, waiting for review |
 
 ## Screenshots
 Mock data, signed in as Alice (owner of "Website redesign"). All 20 screenshots (desktop and phone) are in [docs/screenshots](docs/screenshots/).
@@ -25,13 +25,13 @@ Mock data, signed in as Alice (owner of "Website redesign"). All 20 screenshots 
 | ![Dashboard](docs/screenshots/desktop-09-dashboard.png) | ![Projects list](docs/screenshots/desktop-03-projects.png) | ![Task cards on a phone](docs/screenshots/mobile-04-project-tasks-list.png) |
 
 ## Stack
-React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data loading and caching), MSW (mock API for development and tests), Vitest, Testing Library, oxlint.
+React 19, TypeScript 5.9 (strict), Vite 8, React Router, TanStack Query (data loading and caching), MSW (mock API for development and tests), Vitest, Testing Library, Playwright and axe-core (end-to-end and accessibility tests against the real API), oxlint.
 
 ## Structure (`src/`)
 | Folder | Purpose |
 |---|---|
 | `api/` | The backend API contract. `types.ts`: every request and response type. `endpoints.ts`: one function per endpoint (`authApi`, `projectsApi`, `membersApi`, `tasksApi`, `commentsApi`). `client.ts`: `fetch` wrapper that adds the JWT and turns errors into `ApiError`. `errors.ts`: what each error means to the user. `queryClient.ts` / `QueryProvider.tsx`: the data cache. `queryKeys.ts`: cache keys. `hooks/`: data hooks per resource (`useProjects`, `useAddMember`, `useTaskList`, `useChangeTaskStatus`, ...) that refresh exactly what a change affects |
-| `mocks/` | Mock API (MSW) with seed data, used in development and by every test. Never part of production builds |
+| `mocks/` | Mock API (MSW) with seed data, used in development and by every unit and screen test (not the end-to-end tests). Never part of production builds |
 | `auth/` | `AuthProvider` keeps the token **in memory only** (spec section 11); `useAuth` hook. `signIn`/`signOut` update `api/tokenStore` synchronously, so the very next request already has (or no longer has) the token |
 | `components/ui/` | Design system components (see below). Pages import from `components/ui` instead of styling raw elements |
 | `components/toast/` | `ToastProvider` + `useToast()` for short confirmation messages |

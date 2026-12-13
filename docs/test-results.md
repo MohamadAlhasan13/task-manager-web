@@ -2,6 +2,68 @@
 
 Newest first. Each phase adds its results here.
 
+# Phase 4 summary (integration)
+
+Date: 2026-12-13. Goal from the spec: connect the screens to the real API, check permissions, the dashboard and the end-to-end flows. Each step was a branch from `develop`, merged through a pull request with green CI, after the user's approval.
+
+| Step | Branch / PR | What it did | Result |
+|---|---|---|---|
+| 1. Run the real stack locally | `feature/real-api-setup` (#29), API `docs/run-with-frontend` (API #31) | `npm run dev:api` (screens against the real API), `npm run seed:demo` (the mock's accounts and data, created through the API; refuses any non-local address), README for both repos | Checked by hand: seeding twice changes nothing; a remote address is refused; sign-in and project screens load from the API with no CORS or console errors |
+| 2. Every screen against the real API | `fix/member-since-local-date` (#30) | Walked every screen as owner, member and outsider against the real API; compared all 25 mock error messages with the backend | **One mismatch, fixed:** "Member since" showed the UTC day instead of the user's day around midnight. Everything else matched (table below) |
+| 3. End-to-end and accessibility tests | `test/e2e-playwright` (#31) | 11 Playwright tests on the production build against the real API; axe-core on 16 screen and dialog states | All pass; **axe-core: no violations** |
+| 4. End-to-end tests in CI | `ci/e2e-real-stack` (#32), `ci/e2e-api-branch` (#34) | CI job: throwaway PostgreSQL, builds and starts the API, runs the e2e tests; report, traces and API log uploaded on failure | Green; 11 tests in about 25 s on GitHub's runner. #34 fixed which API branch a release PR uses (see "Problems found") |
+| 5. Permissions table | API `docs/permissions-table` (API #32), `docs/link-permissions` (#33) | [Permissions table](https://github.com/MohamadAlhasan13/task-manager-api/blob/develop/docs/design/10-permissions.md): roles, the order of the checks, all 23 endpoints with messages and special cases, what each screen shows each role, which tests cover each rule | Built from the code on `develop`, linked from both READMEs |
+| 6. This report | `docs/phase4-report` | Results, README status | docs only |
+
+## Results on `develop`
+| Check | Result |
+|---|---|
+| Frontend unit and screen tests (`npm test`, mock API) | **226 passed**, 24 files |
+| Frontend end-to-end (`npm run e2e`, real API and PostgreSQL) | **11 passed**: auth, owner journey, permissions (member, outsider), edit conflicts, accessibility |
+| axe-core (WCAG 2.0/2.1/2.2 A and AA) | **0 violations** on 16 states; a deliberately broken page fails, so the check is live |
+| Lint, type-check, production build, no-mock check, production dependency audit | Clean |
+| Backend (`./mvnw clean verify`, see the API's test results) | **239 passed** |
+| Postman collection (Newman in the API's CI) | **90 requests, 175 assertions, 0 failures** |
+| CI | Frontend: lint/build/test and end-to-end jobs. API: build/test and Newman jobs. All green on `develop` |
+
+## Step 2: screens checked against the real API
+| Area | Checked |
+|---|---|
+| Sign-in and registration | Wrong password; empty fields; an email that's taken (other letter case) shown on the Email field; new account signed in to the empty state |
+| Projects | Create; archive with confirmation; "Show archived"; archived project and its tasks read-only; restore |
+| Members | Add by email; unknown email (404); already a member (409) |
+| Tasks | Create with assignee, priority and past due date (Overdue); defaults; status in list, board and task page; filters, due-date sort and paging (25 tasks, 3 pages) sent to the API as query parameters |
+| Edit conflicts | A change saved through the API while the edit form was open: "Changed by someone else", Reload brings it in, Save works |
+| Comments | Add; edit ("edited" label); Edit and Delete only on your own |
+| Dashboard | Counts, overdue list and "Assigned to me" equal the API's response |
+| Permissions | Member: no Edit or New task, status only on own tasks, can comment. Outsider: "Task not found", nothing leaked |
+
+## Problems found, and fixed
+| Problem | Found by | Fix |
+|---|---|---|
+| "Member since" showed the previous day for an account created after midnight local time (read in UTC, which is right only for due dates) | Step 2 walk against the real API | #30: due dates stay in UTC; timestamps use the user's time zone; tests with fixed zones |
+| E2E tests timed out at random with 3 or more parallel browsers on a laptop (one create-task request waited 10 s) | Step 3 repeated runs | The database had no slow queries and the API served 200 parallel requests in under 0.5 s, so the laptop was overloaded. 2 workers: every run passed, no slower. E2E run on the production build instead of the dev server, which compiled on first load |
+| The release PR (#26, develop → main) failed its new e2e check: it built the API's `main`, which doesn't have comment editing until the API's release PR is merged | CI on #26 after step 4 | #34: every pull request uses the API's `develop`; pushes use the same branch. Merge the API's release PR first |
+
+## Review notes and team lead answers (after Phase 3, before Phase 4)
+Recorded here because they were done between the phases, 2026-12-12, each on its own branch with green CI.
+
+| Item | Frontend PR | API PR |
+|---|---|---|
+| `version` required on every optimistic-locking change (D-44) | #23 | API #25 |
+| Mock API must never reach production: CI checks every build | #24 | |
+| Security notes, dependency audit in CI, Dependabot | #25 | API #27 (also client IP spoofing fixed, D-46) |
+| CORS for rate limit headers and 429 (D-45); CI survives a failed Maven download | | API #26, API #24 |
+| Team lead answer: restore archived projects (D-47) | #27 | API #29 |
+| Team lead answer: authors edit and delete their own comments (D-48) | #28 | API #30 |
+| Team lead answers: no ownership transfer; JWT 60 minutes (D-47) | no change needed | recorded in API #29 |
+
+## Known limits
+- **No real screen reader session yet** (NVDA, JAWS or VoiceOver). Names, roles and live regions are checked by tests, axe-core and the Phase 3 audit script.
+- **E2E tests use one browser** (Chromium). Firefox and WebKit can be added to `playwright.config.ts` if wanted.
+- **Not tested against Supabase in CI:** the e2e and Newman jobs use a throwaway PostgreSQL 17, by design (no production credentials in CI). The API was run against Supabase in Phase 2.
+- **New CI check not required yet:** branch protection doesn't list "End-to-end tests (real API)" as required. The team lead can add it in the repository settings.
+
 # Phase 3 summary (frontend screens)
 
 Date: 2026-12-10. All Phase 3 work was built from `develop` on its own branch and merged through a pull request with a green CI run. The screens run against an in-browser mock of the backend API (MSW), which follows the backend's contract and rules. Connecting the real API is Phase 4.
