@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "vite --mode api",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
     "build": "tsc -b && vite build",
     "check:no-mock": "node scripts/check-no-mock.mjs dist",
     "lint": "oxlint",
@@ -21,6 +23,8 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
