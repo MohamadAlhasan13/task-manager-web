@@ -121,6 +121,18 @@ The whole stack on one machine: PostgreSQL in Docker, the Spring Boot API, and t
 
 The API allows the dev server's origin (`http://localhost:5173`) by default (`FRONTEND_ORIGIN`). A token lasts 60 minutes and lives in memory only, so a page reload asks you to sign in again.
 
+## End-to-end tests
+`e2e/` holds [Playwright](https://playwright.dev) tests that drive the production build in Chromium against the real API and database. They cover sign-up and sign-in, an owner's whole journey (project, members, tasks, status, edit, comments, dashboard, archive and restore), what a member and an outsider can and can't do, and the "changed by someone else" flow. [axe-core](https://github.com/dequelabs/axe-core) checks every screen and the main dialogs against WCAG A and AA rules, with real data on screen.
+
+1. Once per machine: `npx playwright install chromium`.
+2. Start the database and the API (see above) **with the rate limiter off**, because the tests sign up dozens of accounts in a minute from one address. In `task-manager-api`, PowerShell:
+   ```
+   $env:PORT=8081; $env:RATE_LIMIT_ENABLED='false'; ./mvnw spring-boot:run
+   ```
+3. Stop any dev server on port 5173, then `npm run e2e`. Playwright builds the app, serves it on 5173 (the origin the API allows) and runs the tests. The API address defaults to `http://localhost:8081`; set `E2E_API_URL` for another one.
+
+Each test makes its own accounts and projects (unique `@example.com` emails), so the tests are independent and can run on a database that already has data, demo data included. They refuse any API that isn't on this machine. When a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step; `npm run e2e:ui` runs them in Playwright's window.
+
 Every `.env*` file except `.env.example` and `.env.api` (one non-secret switch) is git-ignored, so never commit real values. `VITE_*` values are built into the public JavaScript bundle, so they must never be secrets. Production builds never include the mock, whatever the settings: CI checks every build with `npm run check:no-mock` ([scripts/check-no-mock.mjs](scripts/check-no-mock.mjs)), which fails if MSW's worker, the mock's token prefix or any seed account is in `dist/`.
 
 ## Scripts
@@ -129,6 +141,8 @@ Every `.env*` file except `.env.example` and `.env.api` (one non-secret switch) 
 | `npm run dev` | Dev server on port 5173 (the backend's CORS allows this origin) |
 | `npm run dev:api` | Same, against the real backend instead of the mock |
 | `npm run seed:demo` | Demo accounts and projects in a local backend, through its API |
+| `npm run e2e` | End-to-end and axe-core tests against the real API (see above) |
+| `npm run e2e:ui` | The same in Playwright's window, to watch or debug |
 | `npm run check:no-mock` | Fails if mock API code is in `dist/` (run after `build`) |
 | `npm run build` | Type-check and production build |
 | `npm run lint` | oxlint |

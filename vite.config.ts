@@ -13,6 +13,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // e2e/ holds Playwright tests (npm run e2e), which need the real backend.
+    exclude: ['**/node_modules/**', 'e2e/**'],
     // Screen tests type into forms and wait for several mock requests; give slow CI machines room.
     testTimeout: 15_000,
     // tokens.test.ts reads the design tokens as text to check their contrast.
