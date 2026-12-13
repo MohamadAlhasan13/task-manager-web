@@ -129,7 +129,7 @@ The API allows the dev server's origin (`http://localhost:5173`) by default (`FR
    ```
    $env:PORT=8081; $env:RATE_LIMIT_ENABLED='false'; ./mvnw spring-boot:run
    ```
-3. Stop any dev server on port 5173, then `npm run e2e`. Playwright builds the app, serves it on 5173 (the origin the API allows) and runs the tests. The API address defaults to `http://localhost:8081`; set `E2E_API_URL` for another one.
+3. Stop any dev server on port 5173, then `npm run e2e`. CI runs the same tests on every push and pull request (see Continuous integration). Playwright builds the app, serves it on 5173 (the origin the API allows) and runs the tests. The API address defaults to `http://localhost:8081`; set `E2E_API_URL` for another one.
 
 Each test makes its own accounts and projects (unique `@example.com` emails), so the tests are independent and can run on a database that already has data, demo data included. They refuse any API that isn't on this machine. When a test fails, `npx playwright show-trace test-results/<test>/trace.zip` replays it step by step; `npm run e2e:ui` runs them in Playwright's window.
 
@@ -157,7 +157,9 @@ Every `.env*` file except `.env.example` and `.env.api` (one non-secret switch) 
 Latest full build and test run: [docs/test-results.md](docs/test-results.md). Accessibility notes, checks and open points: [docs/accessibility.md](docs/accessibility.md). Security notes, including what must be done before deployment: [docs/security.md](docs/security.md).
 
 ## Continuous integration
-`.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`. It runs `npm ci`, `npm run lint`, `npm run build` (type-check plus production build) and `npm test` on Node 22.
+`.github/workflows/ci.yml` runs on every push and pull request to `develop` and `main`, with two jobs:
+- **Lint, build and test:** `npm ci`, a production dependency audit, `npm run lint`, `npm run build` (type-check plus production build), the no-mock check and `npm test`, on Node 22.
+- **End-to-end tests (real API):** starts a throwaway PostgreSQL, builds and starts [task-manager-api](https://github.com/MohamadAlhasan13/task-manager-api) from the matching branch (`develop` for develop and pull requests into it, `main` for main), then runs `npm run e2e`, axe-core checks included. On failure it uploads the Playwright report, traces and the API log as the `e2e-report` artifact. It never touches Supabase and needs no secrets.
 
 ## Git workflow
 - `main` holds released phases. Never push or merge into it directly; the team lead merges `develop` → `main` after approval.
