@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -71,10 +71,10 @@ jobs:
           --health-cmd "pg_isready -U taskmanager -d taskmanager"
           --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Check out the API
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: MohamadAlhasan13/task-manager-api
           ref: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}
