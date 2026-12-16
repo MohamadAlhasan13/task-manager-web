@@ -17,7 +17,7 @@ import {
   type UserResponse,
   type UserSummary,
 } from '../api/types'
-import { db, todayUtc, type ProjectRow, type TaskRow, type UserRow } from './db'
+import { db, todayUtc, type CommentRow, type ProjectRow, type TaskRow, type UserRow } from './db'
 
 /**
  * Mock of the Spring Boot API for development and tests (MSW). It follows the backend's rules
@@ -25,7 +25,7 @@ import { db, todayUtc, type ProjectRow, type TaskRow, type UserRow } from './db'
  * before Phase 4 connects the real API:
  *  - 401 without a valid token; 404 when the item is missing or the user isn't a member;
  *    then 409 when the project is archived; then 403 for owner-only actions.
- *  - 400 with fieldErrors for invalid bodies; 409 for a stale `version` (optimistic locking).
+ *  - 400 with fieldErrors for invalid bodies (a missing `version` too, D-44); 409 for a stale `version`.
  *  - 429 after too many login/register attempts in one minute.
  */
 
@@ -40,6 +40,7 @@ export const MSG = {
   projectNotFound: 'Project not found',
   projectArchived: "Project is archived and can't be changed",
   alreadyArchived: 'Project is already archived',
+  notArchived: 'Project is not archived',
   ownerOnly: 'Only the project owner can do this',
   projectChanged: 'This project was changed by someone else. Reload it and try again.',
   noSuchUser: 'No user with this email',
@@ -50,6 +51,9 @@ export const MSG = {
   assigneeNotMember: 'Assignee must be a member of this project',
   ownerOrAssignee: 'Only the project owner or the assignee can change the status',
   taskChanged: 'This task was changed by someone else. Reload it and try again.',
+  commentNotFound: 'Comment not found',
+  authorOnly: 'Only the author can change this comment',
+  commentChanged: 'This comment was changed since you opened it. Reload it and try again.',
   tooManyRequests: 'Too many requests, please try again later',
   malformedBody: 'Malformed request body',
   badSort: 'sort must be createdAt or dueDate, optionally followed by ,asc or ,desc',
@@ -216,12 +220,16 @@ class Validator {
     if (typeof value === 'string' && value.trim() === '') this.add(field, 'must not be blank')
   }
 
-  version(body: Body): number | undefined {
+  /** Required on every change (backend D-44), so no request can skip the stale-version check. */
+  version(body: Body): number {
     const value = body.version
-    if (value === undefined || value === null) return undefined
+    if (value === undefined || value === null) {
+      this.add('version', 'must not be null')
+      return -1
+    }
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
       this.add('version', 'must be greater than or equal to 0')
-      return undefined
+      return -1
     }
     return value
   }
@@ -511,7 +519,7 @@ const projectHandlers = [
       v.check()
       const access = requireOwner(requireNotArchived(requireMember(param(ctx, 'projectId'), me.id)))
       const { project } = access
-      if (version !== undefined && version !== project.version) throw fail(409, MSG.projectChanged)
+      if (version !== project.version) throw fail(409, MSG.projectChanged)
       let changed = false
       if (typeof name === 'string' && name.trim() !== project.name) {
         project.name = name.trim()
@@ -534,6 +542,20 @@ const projectHandlers = [
         requireNotArchived(requireMember(param(ctx, 'projectId'), me.id), MSG.alreadyArchived),
       )
       access.project.archived = true
+      touch(access.project)
+      return json(toProject(access.project, access.role))
+    }),
+  ),
+
+  // Restore (D-47): 404 not a member, then 409 not archived, then 403 not the owner.
+  http.post(
+    url('/api/projects/:projectId/unarchive'),
+    route((ctx) => {
+      const me = currentUser(ctx.request)
+      const access = requireMember(param(ctx, 'projectId'), me.id)
+      if (!access.project.archived) throw fail(409, MSG.notArchived)
+      requireOwner(access)
+      access.project.archived = false
       touch(access.project)
       return json(toProject(access.project, access.role))
     }),
@@ -712,7 +734,7 @@ const taskHandlers = [
       v.check()
       const { task, access } = loadTask(param(ctx, 'taskId'), me.id)
       requireOwner(requireNotArchived(access))
-      if (version !== undefined && version !== task.version) throw fail(409, MSG.taskChanged)
+      if (version !== task.version) throw fail(409, MSG.taskChanged)
 
       // A field left out stays; null clears description, assigneeId or dueDate.
       const next = { ...task }
@@ -758,7 +780,7 @@ const taskHandlers = [
       const { task, access } = loadTask(param(ctx, 'taskId'), me.id)
       requireNotArchived(access)
       if (access.role !== 'OWNER' && task.assigneeId !== me.id) throw fail(403, MSG.ownerOrAssignee)
-      if (version !== undefined && version !== task.version) throw fail(409, MSG.taskChanged)
+      if (version !== task.version) throw fail(409, MSG.taskChanged)
       if (task.status !== status) {
         task.status = status
         touch(task)
@@ -786,7 +808,7 @@ const taskHandlers = [
       const list: CommentResponse[] = db.comments
         .filter((c) => c.taskId === task.id)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-        .map((c) => ({ id: c.id, body: c.body, author: toSummary(userRow(c.authorId)), createdAt: c.createdAt }))
+        .map((c) => toComment(c))
       return json(list)
     }),
   ),
@@ -802,17 +824,69 @@ const taskHandlers = [
       v.check()
       const { task, access } = loadTask(param(ctx, 'taskId'), me.id)
       requireNotArchived(access)
-      const comment = { id: crypto.randomUUID(), taskId: task.id, authorId: me.id, body: text, createdAt: now() }
-      db.comments.push(comment)
-      const response: CommentResponse = {
-        id: comment.id,
-        body: comment.body,
-        author: toSummary(me),
-        createdAt: comment.createdAt,
+      const comment: CommentRow = {
+        id: crypto.randomUUID(),
+        taskId: task.id,
+        authorId: me.id,
+        body: text,
+        createdAt: now(),
+        editedAt: null,
+        version: 0,
       }
-      return json(response, { status: 201 })
+      db.comments.push(comment)
+      return json(toComment(comment), { status: 201 })
+    }),
+  ),
+
+  // Edit and delete your own comment (D-48): 404 task hidden or comment not on it, then 409
+  // archived, then 403 not the author; editing also needs the current version.
+  http.patch(
+    url('/api/tasks/:taskId/comments/:commentId'),
+    route(async (ctx) => {
+      const me = currentUser(ctx.request)
+      const body = await readBody(ctx.request)
+      if (typeof body.body === 'string') body.body = body.body.trim()
+      const v = new Validator()
+      const text = v.requiredText(body, 'body', 2000)
+      const version = v.version(body)
+      v.check()
+      const comment = ownComment(ctx, me.id)
+      if (version !== comment.version) throw fail(409, MSG.commentChanged)
+      comment.body = text
+      comment.editedAt = now()
+      comment.version++
+      return json(toComment(comment))
+    }),
+  ),
+
+  http.delete(
+    url('/api/tasks/:taskId/comments/:commentId'),
+    route((ctx) => {
+      const comment = ownComment(ctx, currentUser(ctx.request).id)
+      db.comments = db.comments.filter((c) => c.id !== comment.id)
+      return new HttpResponse(null, { status: 204 })
     }),
   ),
 ]
+
+function toComment(c: CommentRow): CommentResponse {
+  return {
+    id: c.id,
+    body: c.body,
+    author: toSummary(userRow(c.authorId)),
+    createdAt: c.createdAt,
+    editedAt: c.editedAt,
+    version: c.version,
+  }
+}
+
+function ownComment(ctx: Ctx, userId: string): CommentRow {
+  const { task, access } = loadTask(param(ctx, 'taskId'), userId)
+  const comment = db.comments.find((c) => c.id === param(ctx, 'commentId') && c.taskId === task.id)
+  if (!comment) throw fail(404, MSG.commentNotFound)
+  requireNotArchived(access)
+  if (comment.authorId !== userId) throw fail(403, MSG.authorOnly)
+  return comment
+}
 
 export const handlers = [...authHandlers, ...projectHandlers, ...taskHandlers]

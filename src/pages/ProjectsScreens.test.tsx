@@ -50,10 +50,26 @@ describe('Projects list', () => {
     const owned = await card('Website redesign')
     expect(within(owned).getByRole('button', { name: 'Edit Website redesign' })).toBeInTheDocument()
     expect(within(owned).getByRole('button', { name: 'Archive Website redesign' })).toBeInTheDocument()
-    for (const name of ['Mobile app', 'Old intranet']) {
-      expect(within(await card(name)).queryByRole('button')).not.toBeInTheDocument()
-      expect(within(await card(name)).getByRole('link', { name: `Open ${name}` })).toBeInTheDocument()
-    }
+    expect(within(await card('Mobile app')).queryByRole('button')).not.toBeInTheDocument()
+    // My archived project offers only Restore.
+    const archived = await card('Old intranet')
+    expect(within(archived).getAllByRole('button').map((b) => b.textContent)).toEqual(['Restore'])
+  })
+
+  it('offers no Restore on an archived project I don’t own', async () => {
+    renderAs(bob, '/projects?archived=show')
+
+    expect(within(await card('Old intranet')).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('restores an archived project for its owner', async () => {
+    renderAs(alice, '/projects?archived=show')
+    await userEvent.click(within(await card('Old intranet')).getByRole('button', { name: 'Restore Old intranet' }))
+
+    await waitFor(async () => expect(await card('Old intranet')).not.toHaveTextContent('Archived'))
+    expect(within(await card('Old intranet')).getByRole('button', { name: 'Archive Old intranet' })).toBeInTheDocument()
+    expect(db.projects.find((p) => p.id === intranet)?.archived).toBe(false)
+    expect(toasts()).toHaveTextContent('Project “Old intranet” restored')
   })
 
   it('shows an empty state with a way forward', async () => {
@@ -176,6 +192,25 @@ describe('Project page header', () => {
     expect(within(dialog).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText('Email of an existing user')).not.toBeInTheDocument()
     expect(dialog).toHaveTextContent('This project is archived')
+  })
+
+  it('lets the owner restore an archived project from its page', async () => {
+    renderAs(alice, `/projects/${intranet}`)
+    expect(await screen.findByText(/nothing can be changed until you restore it/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Old intranet$/)
+    expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument()
+    expect(toasts()).toHaveTextContent('Project “Old intranet” restored')
+  })
+
+  it('shows a member of an archived project no Restore', async () => {
+    renderAs(bob, `/projects/${intranet}`)
+
+    expect(await screen.findByText(/nothing can be changed unless the owner restores it/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument()
   })
 })
 

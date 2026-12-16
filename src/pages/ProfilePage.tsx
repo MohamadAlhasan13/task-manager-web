@@ -3,7 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { ApiErrorBanner } from '../components/ApiErrorBanner'
 import { useToast } from '../components/toast/useToast'
 import { Button, Card, PageHeader, Spinner } from '../components/ui'
-import { formatDate } from '../utils/format'
+import { formatDay } from '../utils/format'
 import styles from './ProfilePage.module.css'
 
 /** Screen 6: the signed-in user's details (GET /api/users/me) and logout. */
@@ -30,7 +30,7 @@ export function ProfilePage() {
             <dt>Email</dt>
             <dd>{me.data.email}</dd>
             <dt>Member since</dt>
-            <dd>{formatDate(me.data.createdAt)}</dd>
+            <dd>{formatDay(me.data.createdAt)}</dd>
           </dl>
         )}
         <Button variant="secondary" onClick={logOut}>

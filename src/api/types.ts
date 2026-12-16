@@ -97,7 +97,8 @@ export interface CreateProjectRequest {
 export interface UpdateProjectRequest {
   name?: string
   description?: string
-  version?: number
+  /** Required (backend D-44): the version from the last response, so a stale edit gets 409. */
+  version: number
 }
 
 export interface MemberResponse {
@@ -149,12 +150,14 @@ export interface UpdateTaskRequest {
   assigneeId?: string | null
   priority?: TaskPriority
   dueDate?: string | null
-  version?: number
+  /** Required (backend D-44): the version from the last response, so a stale edit gets 409. */
+  version: number
 }
 
 export interface UpdateTaskStatusRequest {
   status: TaskStatus
-  version?: number
+  /** Required (backend D-44): the version from the last response, so a stale change gets 409. */
+  version: number
 }
 
 export const TASK_SORTS = ['createdAt,desc', 'createdAt,asc', 'dueDate,asc', 'dueDate,desc'] as const
@@ -191,10 +194,20 @@ export interface CommentResponse {
   body: string
   author: UserSummary
   createdAt: string
+  /** Null until the author edits the comment (D-48). */
+  editedAt: string | null
+  /** Optimistic-locking version: send it back when editing (D-43, D-44). */
+  version: number
 }
 
 export interface CreateCommentRequest {
   body: string
+}
+
+/** `PATCH /api/tasks/{taskId}/comments/{commentId}`: only the author may (D-48). */
+export interface UpdateCommentRequest {
+  body: string
+  version: number
 }
 
 export interface DashboardResponse {

@@ -17,6 +17,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Non-secret switch for `npm run dev:api`.
+!.env.api
 
 # Test coverage output
 coverage
@@ -31,3 +33,9 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

@@ -9,6 +9,7 @@ each point was checked, and what is still open. Date: 2026-12-10.
 | Colour contrast | `src/styles/tokens.test.ts` computes the WCAG contrast of every colour pair the app uses, straight from `tokens.css`. It runs in CI with the other tests | 15 text pairs ≥ 4.5:1, 5 border and focus pairs ≥ 3:1 (table below) |
 | Page structure | A script opened every screen in headless Edge, on desktop (1280 px) and on a phone (390 px), and checked: every form control has a label, every button and link has a name, exactly one `h1`, no skipped heading levels, no duplicate ids, every `aria-describedby` / `aria-labelledby` points to an element that exists, one `main` landmark, `lang` set, no sideways scrolling | **20 of 20 screens: no issues** ([results](screenshots/audit.json)) |
 | Keyboard and focus | Component tests with Testing Library and `user-event` (keyboard events, focus checks) | Part of the 206 passing tests (see below) |
+| Rule engine (Phase 4) | [axe-core](https://github.com/dequelabs/axe-core) in the Playwright end-to-end tests (`e2e/accessibility.spec.ts`), run by CI on every push and pull request: the production build against the real API, with real data on screen. WCAG 2.0, 2.1 and 2.2 level A and AA rules on login and registration (empty and with errors), the projects list (also with archived projects), project page as list and board, members dialog, new project and new task dialogs with errors, dashboard, task page with a comment, edit task dialog, profile, an archived project and the not-found page | **No violations** on all 16 states (2026-12-13). A deliberately broken page (image without text, unnamed button, low contrast) fails as expected, so the check is live |
 | Screen reader names | Tests find elements the way assistive technology does: `getByRole('button', { name })`, `getByLabelText`, `toHaveAccessibleDescription` | Every screen test uses these queries, so a missing label fails a test |
 
 ## Found and fixed
@@ -83,6 +84,5 @@ Computed from `src/styles/tokens.css` by `src/styles/tokens.test.ts`.
 
 ## Not done yet (open points)
 - **No real screen reader test.** Names, roles and live regions are checked by tests and by the audit script, but nobody has listened to the app with NVDA, JAWS or VoiceOver yet. Suggested for Phase 4, together with the end-to-end tests.
-- **No automated rule engine** (such as axe-core) in CI yet. The audit script covers the main rules (labels, names, headings, ids, landmarks, reflow). Adding axe-core to the Phase 4 end-to-end tests would check many more.
 - **No dark mode.** The app uses its light theme even when the system asks for dark. This isn't a WCAG requirement, and is noted as a possible later improvement.
 - **Zoom checked through reflow:** the 390 px phone check stands in for 400 % zoom (WCAG 1.4.10 reflow); browser zoom itself wasn't tested by hand.
