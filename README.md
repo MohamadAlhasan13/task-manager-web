@@ -107,16 +107,17 @@ Phase 3 built the screens against the backend's API contract (`task-manager-api/
 3. To use the real backend instead, see the next section.
 
 ## Running against the real API
-The whole stack on one machine: PostgreSQL in Docker, the Spring Boot API, and this dev server talking to it.
+The whole stack on one machine: a local Supabase database, the Spring Boot API, and this dev server talking to it.
 
 1. **Database and API** (in `task-manager-api`, see its README): start Docker Desktop, then
    ```
-   docker compose up -d
+   npx supabase start
    ./mvnw spring-boot:run
    ```
+   Supabase Studio at http://localhost:54323 shows the tables and their rows.
    The API listens on `http://localhost:8080`. If that port is taken, start it on another one (PowerShell: `$env:PORT=8081; ./mvnw spring-boot:run`).
 2. **API address:** if the API isn't on port 8080, copy `.env.example` to `.env.local` and set `VITE_API_URL`, for example `VITE_API_URL=http://localhost:8081`.
-3. **Demo data** (optional): `npm run seed:demo` creates the three seed accounts above, the four projects, the Website tasks and two comments, all through the API. Pass the address if it isn't 8081: `npm run seed:demo -- http://localhost:8080`. Running it again changes nothing. It only accepts a backend on this machine, so the demo password can't reach a shared database. To start over, run `docker compose down -v` in `task-manager-api` and start the API again.
+3. **Demo data** (optional): `npm run seed:demo` creates the three seed accounts above, the four projects, the Website tasks and two comments, all through the API. Pass the address if it isn't 8081: `npm run seed:demo -- http://localhost:8080`. Running it again changes nothing. It only accepts a backend on this machine, so the demo password can't reach a shared database. To start over, run `npx supabase db reset` in `task-manager-api` and start the API again.
 4. **Frontend:** `npm run dev:api`, then open http://localhost:5173. This mode (`.env.api`) turns the mock off. The login page shows **API connected** when it reaches `GET /api/health` (hover it for the address), or **API unreachable**.
 
 The API allows the dev server's origin (`http://localhost:5173`) by default (`FRONTEND_ORIGIN`). A token lasts 60 minutes and lives in memory only, so a page reload asks you to sign in again.
