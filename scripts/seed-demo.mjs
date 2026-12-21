@@ -9,7 +9,7 @@
  *
  * Running it again changes nothing: existing users log in, and if Alice already owns
  * "Website redesign" the script stops. To start over, reset the database
- * (task-manager-api: `docker compose down -v`, then start the API again).
+ * (task-manager-api: `npx supabase db reset`, then start the API again).
  *
  * LOCAL DEVELOPMENT ONLY. The script refuses any address that isn't this machine, so the
  * well-known demo password can never end up in a shared or production database.
